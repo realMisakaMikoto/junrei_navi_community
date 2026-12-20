@@ -20,9 +20,9 @@ class ReleaseSourceTest {
     private lateinit var source: GitHubReleaseSource
     private val digest = "a".repeat(64)
     private val body = """
-        {"tag_name":"v0.4.2","draft":false,"prerelease":false,"assets":[{"name":"anitabi-v0.4.2.apk","size":55747628,
+        {"tag_name":"v0.4.2","draft":false,"prerelease":false,"assets":[{"name":"junrei-navi-community-v0.4.2.apk","size":55747628,
          "state":"uploaded","digest":"sha256:$digest",
-         "browser_download_url":"https://github.com/realMisakaMikoto/junrei_navi/releases/download/v0.4.2/anitabi-v0.4.2.apk"}]}
+         "browser_download_url":"https://github.com/realMisakaMikoto/junrei_navi_community/releases/download/v0.4.2/junrei-navi-community-v0.4.2.apk"}]}
     """.trimIndent()
 
     @Before
@@ -95,18 +95,18 @@ class ReleaseSourceTest {
     fun requestsLeaveOnlyForGitHubOverHttps() {
         assertTrue(isGitHubUrl(okhttp3.HttpUrl.Builder().scheme("https").host("api.github.com").build()))
         for (allowed in listOf(
-            "https://api.github.com/repos/realMisakaMikoto/junrei_navi/releases/latest",
-            "https://github.com/realMisakaMikoto/junrei_navi/releases/download/v0.4.2/anitabi-v0.4.2.apk",
+            "https://api.github.com/repos/realMisakaMikoto/junrei_navi_community/releases/latest",
+            "https://github.com/realMisakaMikoto/junrei_navi_community/releases/download/v0.4.2/junrei-navi-community-v0.4.2.apk",
             "https://release-assets.githubusercontent.com/github-production-release-asset/1/2?sp=r",
             "https://objects.githubusercontent.com/github-production-release-asset-2e65be/1/2",
         )) {
             assertTrue(allowed, isGitHubUrl(Request.Builder().url(allowed).build().url))
         }
         for (refused in listOf(
-            "http://github.com/realMisakaMikoto/junrei_navi/releases/latest",
+            "http://github.com/realMisakaMikoto/junrei_navi_community/releases/latest",
             "http://release-assets.githubusercontent.com/x",
             "https://github.com:8443/x",
-            "https://example.org/anitabi-v0.4.2.apk",
+            "https://example.org/junrei-navi-community-v0.4.2.apk",
             "https://githubusercontent.com/x",
             "https://evilgithubusercontent.com/x",
             "https://release-assets.githubusercontent.com.example.org/x",

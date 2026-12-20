@@ -3,13 +3,11 @@ package cn.anitabi.navigator.security
 import android.content.Context
 import cn.anitabi.navigator.navigation.location.AmapLocationConsentStore
 import androidx.core.content.edit
-import cn.anitabi.navigator.telemetry.TelemetryConsent
-import cn.anitabi.navigator.telemetry.TelemetryConsentStore
 import java.security.KeyStore
 
 enum class AppAppearance { SYSTEM, LIGHT, DARK }
 
-class AppSettingsStore(context: Context) : TelemetryConsentStore, AmapLocationConsentStore {
+class AppSettingsStore(context: Context) : AmapLocationConsentStore {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     init {
@@ -52,19 +50,6 @@ class AppSettingsStore(context: Context) : TelemetryConsentStore, AmapLocationCo
         preferences.edit(commit = true) { putBoolean(PREFERENCE_AMAP_LOCATION_CONSENT, agreed) }
     }
 
-    override fun telemetryConsent(): TelemetryConsent = TelemetryConsent(
-        analyticsEnabled = preferences.getBoolean(PREFERENCE_ANALYTICS_CONSENT, false),
-        crashlyticsEnabled = preferences.getBoolean(PREFERENCE_CRASHLYTICS_CONSENT, false),
-    )
-
-    override fun setAnalyticsConsent(enabled: Boolean) {
-        preferences.edit(commit = true) { putBoolean(PREFERENCE_ANALYTICS_CONSENT, enabled) }
-    }
-
-    override fun setCrashlyticsConsent(enabled: Boolean) {
-        preferences.edit(commit = true) { putBoolean(PREFERENCE_CRASHLYTICS_CONSENT, enabled) }
-    }
-
     private fun migrateLegacyRoutingSettings(context: Context) {
         val legacy = context.getSharedPreferences(LEGACY_PREFERENCES_NAME, Context.MODE_PRIVATE)
         if (!preferences.contains(PREFERENCE_ONBOARDING_COMPLETE) &&
@@ -92,8 +77,6 @@ class AppSettingsStore(context: Context) : TelemetryConsentStore, AmapLocationCo
         internal const val PREFERENCE_ONBOARDING_COMPLETE = "onboarding_complete"
         internal const val PREFERENCE_APPEARANCE = "appearance"
         internal const val PREFERENCE_IMAGE_MARKERS = "image_markers"
-        internal const val PREFERENCE_ANALYTICS_CONSENT = "analytics_consent"
-        internal const val PREFERENCE_CRASHLYTICS_CONSENT = "crashlytics_consent"
         internal const val PREFERENCE_AMAP_LOCATION_CONSENT = "amap_location_consent"
         internal const val LEGACY_AMAP_PRIVACY_CONSENT_VERSION = "amap_privacy_consent_version"
         internal const val PREFERENCE_BACKGROUND_TIP_SEEN = "background_tip_seen"

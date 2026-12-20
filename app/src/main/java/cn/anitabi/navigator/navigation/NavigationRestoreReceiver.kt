@@ -65,7 +65,7 @@ class NavigationRestoreReceiver : BroadcastReceiver() {
         )
         val notification = NotificationCompat.Builder(context, NavigationService.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_navigation_notification)
-            .setContentTitle("巡礼手帳 · 行程可恢复")
+            .setContentTitle("巡礼手帳 社区版 · 行程可恢复")
             .setContentText(RESTORE_NOTIFICATION_TEXT)
             .setContentIntent(openIntent)
             .setAutoCancel(true)

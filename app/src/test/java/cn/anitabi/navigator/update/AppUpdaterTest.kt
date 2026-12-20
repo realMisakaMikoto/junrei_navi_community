@@ -20,7 +20,7 @@ class AppUpdaterTest {
     private val scope = TestScope(StandardTestDispatcher())
     private var now = 1_000_000L
     private val current = AppVersion(0, 4, 2)
-    private val installed = ApkIdentity("cn.anitabi.navigator", 17, setOf("key"), setOf("key"))
+    private val installed = ApkIdentity("cn.anitabi.navigator.community", 17, setOf("key"), setOf("key"))
     private fun release(version: AppVersion = AppVersion(0, 4, 3), sha256: String = "b".repeat(64)) =
         AppRelease(version, ReleaseRules.apkUrl(version), 50L shl 20, sha256)
 

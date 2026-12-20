@@ -42,7 +42,6 @@ class OnboardingOptionalNotificationInstrumentedTest {
                 InstrumentationRegistry.getArguments().getString("onboardingLocationPreconfiguredApproved") == "true")
         val settings = application.container.appSettingsStore
         assertFalse("The caller must preserve an incomplete onboarding state", settings.hasCompletedOnboarding())
-        val originalTelemetry = settings.telemetryConsent()
         fun assertPermissions() {
             listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION).forEach {
                 assertEquals("Location must already be granted by the approved caller", PackageManager.PERMISSION_GRANTED,
@@ -89,7 +88,6 @@ class OnboardingOptionalNotificationInstrumentedTest {
                 .edit().putBoolean(AppSettingsStore.PREFERENCE_ONBOARDING_COMPLETE, false).commit()
             assertPermissions()
             assertFalse("The first-run flag must be put back", settings.hasCompletedOnboarding())
-            assertEquals("The test must not change telemetry choices", originalTelemetry, settings.telemetryConsent())
         }
     }
 }

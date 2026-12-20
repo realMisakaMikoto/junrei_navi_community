@@ -7,11 +7,10 @@ object SettingsCopy {
     const val FOLLOW_SYSTEM = "跟随系统"
     const val LIGHT = "浅色"
     const val DARK = "深色"
+    const val SERVICES = "服务"
     const val MAP = "地图"
     const val SHOW_SCREENSHOTS = "地图上显示作品封面"
     const val PRIVACY = "隐私"
-    const val ANALYTICS = "匿名使用统计"
-    const val CRASH_REPORTS = "崩溃报告"
     const val NAVIGATION = "导航"
     const val BACKGROUND_NAV = "后台导航"
     const val OPEN_SYSTEM_SETTINGS = "去系统设置"
@@ -49,7 +48,6 @@ object SettingsCopy {
     const val SOURCE_GOOGLE = "Google 路线"
     const val SOURCE_AMAP = "高德路线"
     const val SOURCE_TRANSITOUS = "Transitous 日本公交"
-    const val SOURCE_FIREBASE = "Firebase"
 
     /** About page only; the copy style check leaves this one out on purpose. */
     fun version(name: String) = "版本 $name"
@@ -75,7 +73,7 @@ object UpdateCopy {
 object WelcomeCopy {
     /** CI cold-launch checks look for this label; keep it on the first screen. */
     const val LABEL = "初次使用设置"
-    const val TITLE = "巡礼手帳"
+    const val TITLE = "巡礼手帳 社区版"
     const val BODY = "在地图上找到动画里的地方，排好路线再出发"
     const val ALLOW = "允许定位并开始"
     const val SKIP = "先不用定位"

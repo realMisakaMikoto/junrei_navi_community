@@ -29,6 +29,8 @@ data class HomeUi(
     val imagesEnabled: Boolean = true,
     val darkTheme: Boolean = false,
     val classify: (GeoPoint) -> TerritoryRegion? = { null },
+    /** There is no Mapbox token yet, so the map has nothing under the places. */
+    val mapKeyMissing: Boolean = false,
 )
 
 /**
@@ -69,6 +71,7 @@ class HomeActions(
     val onRetrySavedTrips: () -> Unit = {},
     val onResumeNavigation: () -> Unit = {},
     val onSettings: () -> Unit = {},
+    val onKeys: () -> Unit = {},
     val onLocate: () -> Unit = {},
     val onResetBearing: () -> Unit = {},
     val onImagesEnabled: (Boolean) -> Unit = {},

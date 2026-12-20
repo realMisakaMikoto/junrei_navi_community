@@ -11,7 +11,6 @@
         android:scaleY="0.85">
         <path
             android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M8,4h12v6H8z M7,10h13v1H7z M6,11h14v1H6z M5,12h15v1H5z M5,13h14v1H5z M4,14h14v1H4z M4,15h11v2H4z M4,17h10v1H4z M5,18h8v1H5z M6,19h6v1H6z M10,9h2v2h-2z M12,13h2v1h-2z" />
+            android:pathData="M8,4h12v1h-12z M8,5h12v1h-12z M8,6h12v1h-12z M8,7h12v1h-12z M8,8h12v1h-12z M8,9h2v1h-2z M12,9h8v1h-8z M7,10h3v1h-3z M12,10h8v1h-8z M6,11h14v1h-14z M5,12h15v1h-15z M5,13h7v1h-7z M14,13h5v1h-5z M4,14h10v1h-10z M18,14h1v1h-1z M4,15h6v1h-6z M15,15h2v1h-2z M18,15h1v1h-1z M4,16h6v1h-6z M11,16h1v1h-1z M13,16h1v1h-1z M15,16h2v1h-2z M18,16h1v1h-1z M4,17h10v1h-10z M18,17h1v1h-1z M5,18h8v1h-8z M14,18h4v1h-4z M6,19h6v1h-6z" />
     </group>
 </vector>

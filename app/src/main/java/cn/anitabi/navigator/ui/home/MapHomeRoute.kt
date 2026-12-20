@@ -16,10 +16,13 @@ import cn.anitabi.navigator.core.model.GeoPoint
 import cn.anitabi.navigator.core.model.TerritoryRegion
 import cn.anitabi.navigator.data.discovery.DiscoveryPoint
 import cn.anitabi.navigator.navigation.AndroidLocationProvider
+import cn.anitabi.navigator.security.KeyService
 import cn.anitabi.navigator.ui.discovery.DiscoveryPanel
 import cn.anitabi.navigator.ui.discovery.DiscoveryViewModel
 import cn.anitabi.navigator.ui.discovery.PanelDetent
 import cn.anitabi.navigator.ui.discovery.subjectSelection
+import cn.anitabi.navigator.ui.map.collectKeys
+import cn.anitabi.navigator.ui.map.LocalApiKeys
 import cn.anitabi.navigator.ui.search.SearchViewModel
 import cn.anitabi.navigator.ui.trips.SavedTripsViewModel
 import kotlinx.coroutines.awaitCancellation
@@ -41,7 +44,9 @@ fun MapHomeRoute(
     onSavedTrip: (String) -> Unit,
     onResumeNavigation: () -> Unit,
     onSettings: () -> Unit,
+    onKeys: () -> Unit,
 ) {
+    val keys by LocalApiKeys.current.collectKeys()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val search by viewModel.searchResults.collectAsStateWithLifecycle()
     val selected by selection.state.collectAsStateWithLifecycle()
@@ -83,7 +88,7 @@ fun MapHomeRoute(
             selection.toggleDiscoveryPoint(subject.anime, point.toPilgrimagePoint().copy(id = point.rawId))
         }
     }
-    val actions = remember(viewModel, selection, savedTrips, snapshot, selected, onPlan, onSavedTrip, onResumeNavigation, onSettings, onImagesEnabled) {
+    val actions = remember(viewModel, selection, savedTrips, snapshot, selected, onPlan, onSavedTrip, onResumeNavigation, onSettings, onKeys, onImagesEnabled) {
         HomeActions(
             onDetent = viewModel::setDetent,
             onPanelPresentation = viewModel::rememberPanel,
@@ -134,6 +139,7 @@ fun MapHomeRoute(
             onRetrySavedTrips = savedTrips::refresh,
             onResumeNavigation = onResumeNavigation,
             onSettings = onSettings,
+            onKeys = onKeys,
             onLocate = {
                 if (AndroidLocationProvider.hasLocationPermission(context)) viewModel.locate()
                 else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -166,6 +172,7 @@ fun MapHomeRoute(
             imagesEnabled = imagesEnabled,
             darkTheme = darkTheme,
             classify = classify,
+            mapKeyMissing = keys?.containsKey(KeyService.MAPBOX) == false,
         ),
         actions = actions,
     )

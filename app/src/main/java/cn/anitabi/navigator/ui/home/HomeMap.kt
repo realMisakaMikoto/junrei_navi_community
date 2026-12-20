@@ -3,7 +3,9 @@ package cn.anitabi.navigator.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -36,15 +39,22 @@ import cn.anitabi.navigator.navigation.PhoneHeadingProvider
 import cn.anitabi.navigator.ui.TestTags
 import cn.anitabi.navigator.ui.copy.CommonCopy
 import cn.anitabi.navigator.ui.copy.HomeCopy
+import cn.anitabi.navigator.ui.copy.KeyCopy
 import cn.anitabi.navigator.ui.design.LocalAppColors
 import cn.anitabi.navigator.ui.design.OutlineButton
+import cn.anitabi.navigator.ui.design.Shapes
 import cn.anitabi.navigator.ui.design.Space
+import cn.anitabi.navigator.ui.design.TextAction
+import cn.anitabi.navigator.ui.design.paperShadow
 import cn.anitabi.navigator.ui.discovery.DiscoveryViewportInvalidation
 import cn.anitabi.navigator.ui.discovery.map.DiscoveryMap
 import cn.anitabi.navigator.ui.discovery.map.DiscoveryMapPadding
 import cn.anitabi.navigator.ui.discovery.DiscoveryUiState
 import cn.anitabi.navigator.ui.discovery.subjectColor
 import cn.anitabi.navigator.ui.sheet.SheetInsets
+
+/** Room the compass and the short messages take at the top of the map. */
+private val TOP_ROW_HEIGHT = 64.dp
 
 /**
  * The discovery map behind the card. Map padding follows the settled card
@@ -139,6 +149,7 @@ internal fun HomeMap(
                 OutlineButton(CommonCopy.RETRY, actions.onRetryMap, Modifier.testTag(TestTags.MAP_RETRY))
             }
         }
+        if (mapAvailable && ui.mapKeyMissing) MissingMapNotice(insets, actions.onKeys)
     }
 }
 
@@ -164,5 +175,30 @@ private fun MapMessage(insets: SheetInsets, content: @Composable () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.m),
         ) { content() }
+    }
+}
+
+/**
+ * Says why there is no map under the places. It lies on paper, because the places are still drawn,
+ * and below the row that the compass and the short messages use.
+ */
+@Composable
+private fun BoxScope.MissingMapNotice(insets: SheetInsets, onKeys: () -> Unit) {
+    val c = LocalAppColors.current
+    Row(
+        Modifier
+            .align(Alignment.TopCenter)
+            .statusBarsPadding()
+            .padding(start = insets.start)
+            .padding(start = Space.l, top = TOP_ROW_HEIGHT, end = Space.l)
+            .widthIn(max = 360.dp)
+            .paperShadow(Shapes.card, 10.dp)
+            .clip(Shapes.card)
+            .background(c.surface)
+            .padding(start = Space.l, top = Space.xs, end = Space.xs, bottom = Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(KeyCopy.MAP_EMPTY, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium, color = c.ink)
+        TextAction(KeyCopy.FILL_IN, onKeys, Modifier.testTag(TestTags.MAP_FILL_IN_KEY))
     }
 }

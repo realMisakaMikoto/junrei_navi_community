@@ -18,7 +18,7 @@ class UpdateValueTest {
         assertEquals("正在检查", updateValue(UpdateState.Checking))
         assertEquals("已是最新", updateValue(UpdateState.UpToDate))
         assertEquals("正在下载 42%", updateValue(UpdateState.Downloading(next, 42)))
-        assertEquals("0.4.3 可以安装", updateValue(UpdateState.Ready(next, File("anitabi-v0.4.3.apk"))))
+        assertEquals("0.4.3 可以安装", updateValue(UpdateState.Ready(next, File("junrei-navi-community-v0.4.3.apk"))))
     }
 
     @Test

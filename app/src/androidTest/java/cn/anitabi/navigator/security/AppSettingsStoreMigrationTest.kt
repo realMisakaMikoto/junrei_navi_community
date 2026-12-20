@@ -51,29 +51,10 @@ class AppSettingsStoreMigrationTest {
     }
 
     @Test
-    fun telemetryConsentDefaultsOffAndPersistsIndependently() {
-        val first = AppSettingsStore(context)
-
-        assertFalse(first.telemetryConsent().analyticsEnabled)
-        assertFalse(first.telemetryConsent().crashlyticsEnabled)
-
-        first.setAnalyticsConsent(true)
-        val second = AppSettingsStore(context)
-        assertTrue(second.telemetryConsent().analyticsEnabled)
-        assertFalse(second.telemetryConsent().crashlyticsEnabled)
-
-        second.setAnalyticsConsent(false)
-        second.setCrashlyticsConsent(true)
-        val third = AppSettingsStore(context)
-        assertFalse(third.telemetryConsent().analyticsEnabled)
-        assertTrue(third.telemetryConsent().crashlyticsEnabled)
-    }
-
-    @Test
     fun appearanceAndImageSettingsPreserveExistingConsentAndGuide() {
         val store = AppSettingsStore(context)
         store.markOnboardingComplete()
-        store.setAnalyticsConsent(true)
+        store.setAmapLocationConsent(true)
         assertEquals(AppAppearance.SYSTEM, store.appearance())
         assertTrue(store.imageMarkersEnabled())
         store.setAppearance(AppAppearance.DARK)
@@ -82,7 +63,7 @@ class AppSettingsStoreMigrationTest {
         assertEquals(AppAppearance.DARK, restored.appearance())
         assertFalse(restored.imageMarkersEnabled())
         assertTrue(restored.hasCompletedOnboarding())
-        assertTrue(restored.telemetryConsent().analyticsEnabled)
+        assertEquals(true, restored.amapLocationConsent())
     }
 
     @Test

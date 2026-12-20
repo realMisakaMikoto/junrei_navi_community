@@ -31,12 +31,12 @@ class UpdateDownloaderTest {
     private val version = AppVersion(0, 4, 2)
 
     private fun release(sha256: String = hex(bytes)) =
-        AppRelease(version, server.url("/download/anitabi-v0.4.2.apk").toString(), bytes.size.toLong(), sha256)
+        AppRelease(version, server.url("/download/junrei-navi-community-v0.4.2.apk").toString(), bytes.size.toLong(), sha256)
 
     private fun hex(data: ByteArray) = MessageDigest.getInstance("SHA-256").digest(data).toHex()
     private fun body(data: ByteArray) = Buffer().write(data)
-    private fun target() = File(directory, "anitabi-v0.4.2.apk")
-    private fun partial() = File(directory, "anitabi-v0.4.2.apk.part")
+    private fun target() = File(directory, "junrei-navi-community-v0.4.2.apk")
+    private fun partial() = File(directory, "junrei-navi-community-v0.4.2.apk.part")
 
     private fun failureOf(block: suspend () -> Unit): UpdateFailure {
         try {
@@ -163,11 +163,11 @@ class UpdateDownloaderTest {
     @Test
     fun anotherReleaseClearsOlderFilesAndClearEmptiesTheFolder() = runBlocking {
         directory.mkdirs()
-        File(directory, "anitabi-v0.4.1.apk").writeBytes(ByteArray(10))
-        File(directory, "anitabi-v0.4.1.apk.part").writeBytes(ByteArray(10))
+        File(directory, "junrei-navi-community-v0.4.1.apk").writeBytes(ByteArray(10))
+        File(directory, "junrei-navi-community-v0.4.1.apk.part").writeBytes(ByteArray(10))
         server.enqueue(MockResponse().setBody(body(bytes)))
         downloader.fetch(release()) {}
-        assertEquals(listOf("anitabi-v0.4.2.apk"), directory.list()!!.toList())
+        assertEquals(listOf("junrei-navi-community-v0.4.2.apk"), directory.list()!!.toList())
         downloader.clear()
         assertTrue(directory.list()!!.isEmpty())
     }

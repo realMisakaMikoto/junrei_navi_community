@@ -35,7 +35,7 @@ class UpdateInstallInstrumentedTest {
     @Before
     fun copyOwnApk() {
         updates.mkdirs()
-        apk = File(updates, "anitabi-v9.9.9.apk")
+        apk = File(updates, "junrei-navi-community-v9.9.9.apk")
         File(context.applicationInfo.sourceDir).copyTo(apk, overwrite = true)
     }
 
@@ -60,7 +60,7 @@ class UpdateInstallInstrumentedTest {
 
     @Test
     fun somethingThatIsNotAnApkHasNoIdentity() {
-        val notApk = File(updates, "anitabi-v9.9.8.apk").apply { writeText("not an apk") }
+        val notApk = File(updates, "junrei-navi-community-v9.9.8.apk").apply { writeText("not an apk") }
         assertNull(PackageManagerApkInspector(context).inspect(notApk))
     }
 
@@ -69,7 +69,7 @@ class UpdateInstallInstrumentedTest {
         val intent = installIntent(context, apk)
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals("application/vnd.android.package-archive", intent.type)
-        assertEquals("content://${context.packageName}.updates/updates/anitabi-v9.9.9.apk", intent.data.toString())
+        assertEquals("content://${context.packageName}.updates/updates/junrei-navi-community-v9.9.9.apk", intent.data.toString())
         assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         val head = context.contentResolver.openInputStream(intent.data!!)!!.use { it.head() }

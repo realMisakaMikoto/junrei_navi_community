@@ -1,6 +1,8 @@
 package cn.anitabi.navigator.ui.copy
 
 import cn.anitabi.navigator.core.model.ExternalMapApp
+import cn.anitabi.navigator.data.network.KeyProblem
+import cn.anitabi.navigator.security.KeyService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,7 +13,7 @@ class CopyStyleTest {
     private val objects: List<Any> = listOf(
         CommonCopy, HomeCopy, SearchCopy, WorkCopy, ScopeCopy, PointCopy, TripCopy, TripsCopy,
         PlannerCopy, PreviewCopy, RouteMapCopy, NavigationCopy, FutureStopsCopy, SavedTripCopy, SettingsCopy, UpdateCopy, WelcomeCopy, PermissionCopy,
-        MessageCopy, RouteErrorCopy, DraftCopy, ImageCopy, MapCopy, TransitCopy, ExternalMapCopy,
+        KeyCopy, MessageCopy, RouteErrorCopy, DraftCopy, ImageCopy, MapCopy, TransitCopy, ExternalMapCopy,
     )
 
     private fun constants(): Map<String, String> = objects.flatMap { obj ->
@@ -71,11 +73,20 @@ class CopyStyleTest {
             "externalHeading$app" to ExternalMapCopy.heading("海港站", app),
         )
     } + mapOf(
+        "keyFilled" to KeyCopy.filled("ab12"),
+        "keyUsed" to KeyCopy.used(12, 9_000),
         "externalArriving" to ExternalMapCopy.arriving("海港站"),
         "externalStaying" to ExternalMapCopy.staying("海港站"),
         "externalTarget" to ExternalMapCopy.overlayTarget("海港站"),
         "externalSummary" to ExternalMapCopy.overlaySummary(1, 3, CommonCopy.distance(850.0)),
-    )
+    ) + KeyService.entries.flatMap { service ->
+        listOf(
+            "keyUse$service" to KeyCopy.use(service),
+            "keyDelete$service" to KeyCopy.deleteTitle(service),
+            "keyUnreachable$service" to KeyCopy.unreachable(service),
+            "keyMissing$service" to KeyCopy.missing(service),
+        ) + KeyProblem.entries.map { "keyRejected$service$it" to KeyCopy.rejected(service, it) }
+    }
 
     private val banned = listOf(
         "索引", "核对", "发现数据", "提供方", "数据源", "缓存", "版本", "SDK",

@@ -51,6 +51,7 @@ import cn.anitabi.navigator.security.AppAppearance
 import cn.anitabi.navigator.ui.TestTags
 import cn.anitabi.navigator.ui.copy.CommonCopy
 import cn.anitabi.navigator.ui.copy.HomeCopy
+import cn.anitabi.navigator.ui.copy.KeyCopy
 import cn.anitabi.navigator.ui.copy.PointCopy
 import cn.anitabi.navigator.ui.copy.ScopeCopy
 import cn.anitabi.navigator.ui.copy.TripCopy
@@ -374,6 +375,16 @@ class MapHomeScreenTest {
         composeRule.onNodeWithTag(TestTags.LAYERS_CHOOSE).assertDoesNotExist()
     }
 
+    @Test fun withoutAMapboxKeyTheMapSaysSoAndLeadsToTheKeys() {
+        val harness = Harness()
+        show(harness, fontScale = 1.5f)
+        composeRule.onNodeWithTag(TestTags.MAP_FILL_IN_KEY).assertDoesNotExist()
+        composeRule.runOnIdle { harness.mapKeyMissing = true }
+        composeRule.onNodeWithText(KeyCopy.MAP_EMPTY).assertIsDisplayed()
+        composeRule.onNodeWithTag(TestTags.MAP_FILL_IN_KEY).assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertEquals(1, harness.keyRequests) }
+    }
+
     private fun show(harness: Harness, width: Dp = 360.dp, height: Dp = 720.dp, fontScale: Float = 1f, dark: Boolean = false) {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale), LocalUriHandler provides harness.uriHandler) {
@@ -393,6 +404,8 @@ class MapHomeScreenTest {
         var selectedIds by mutableStateOf(selected)
         var query by mutableStateOf("")
         var imagesEnabled by mutableStateOf(imagesEnabled)
+        var mapKeyMissing by mutableStateOf(false)
+        var keyRequests = 0
         var addAllRequests = 0
         var planRequests = 0
         var retryRequests = 0
@@ -422,6 +435,7 @@ class MapHomeScreenTest {
                     selection = selectionOf(selectedIds).copy(query = query),
                     imagesEnabled = imagesEnabled,
                     darkTheme = dark,
+                    mapKeyMissing = mapKeyMissing,
                     // Synthetic split: low longitudes in Japan, high ones in mainland China.
                     classify = { if (it.longitude < 12) TerritoryRegion.JAPAN else TerritoryRegion.MAINLAND_CHINA },
                 ),
@@ -452,6 +466,7 @@ class MapHomeScreenTest {
                     onLocate = { locateRequests++ },
                     onRefresh = { refreshRequests++ },
                     onMessageShown = { messagesShown++; state = state.copy(message = null) },
+                    onKeys = { keyRequests++ },
                     onRetryMap = { retryRequests++; state = state.copy(listMode = false, mapFailed = false) },
                 ),
                 mapContent = { modifier ->

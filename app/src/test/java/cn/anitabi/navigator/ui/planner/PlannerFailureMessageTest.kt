@@ -1,9 +1,12 @@
 package cn.anitabi.navigator.ui.planner
 
 import cn.anitabi.navigator.core.model.GeoPoint
+import cn.anitabi.navigator.core.model.MapProvider
 import cn.anitabi.navigator.core.model.PilgrimagePoint
 import cn.anitabi.navigator.data.network.ApiException
 import cn.anitabi.navigator.core.routing.TransitSegmentUnavailableException
+import cn.anitabi.navigator.data.network.KeyProblem
+import cn.anitabi.navigator.security.KeyService
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -11,12 +14,33 @@ import org.junit.Test
 
 class PlannerFailureMessageTest {
     @Test
-    fun `shared monthly quota error is not described as a per-user limit`() {
-        val message = plannerFailureMessage(ApiException.QuotaExhausted())
+    fun `a used up allowance says whose it is and when it comes back`() {
+        val messages = MapProvider.entries.associateWith { plannerFailureMessage(ApiException.QuotaExhausted(it)) }
 
         assertEquals(
-            "大家共用的路线查询次数用完了，最晚下个月初恢复，不会产生费用",
-            message,
+            mapOf(
+                MapProvider.GOOGLE to "Google 路线到了用量上限，每月上限下个月初恢复，你在控制台设的每日上限第二天恢复",
+                MapProvider.AMAP to "高德 Key 的免费次数用完了，恢复时间请看高德控制台",
+                MapProvider.TRANSITOUS to "这台手机今天查日本公交的次数用完了，请明天再试",
+            ),
+            messages,
+        )
+        assertEquals("路线查询次数用完了，请稍后再试", plannerFailureMessage(ApiException.QuotaExhausted()))
+    }
+
+    @Test
+    fun `a missing or refused key says what to do about it`() {
+        assertEquals(
+            "还没有填写 Google Key，请到设置的“服务与 Key”里填写",
+            plannerFailureMessage(ApiException.KeyMissing(KeyService.GOOGLE)),
+        )
+        assertEquals(
+            "高德 Key 开了数字签名，请在控制台关掉",
+            plannerFailureMessage(ApiException.KeyRejected(KeyService.AMAP, KeyProblem.SIGNATURE)),
+        )
+        assertEquals(
+            "高德 Key 设了 IP 白名单，请在控制台清空",
+            plannerFailureMessage(ApiException.KeyRejected(KeyService.AMAP, KeyProblem.RESTRICTED)),
         )
     }
 

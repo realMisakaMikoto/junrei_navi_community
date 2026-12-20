@@ -1,10 +1,7 @@
-import java.net.URI
 import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("com.google.firebase.crashlytics")
-    id("com.google.gms.google-services")
     id("com.google.devtools.ksp")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
@@ -27,32 +24,6 @@ val releaseStorePath = signingValue("ANITABI_STORE_FILE")
 val releaseStorePassword = signingValue("ANITABI_STORE_PASSWORD")
 val releaseKeyAlias = signingValue("ANITABI_KEY_ALIAS")
 val releaseKeyPassword = signingValue("ANITABI_KEY_PASSWORD")
-// Public (pk.) token limited to styles, fonts and tiles; it ships inside the APK by design.
-val mapboxPublicToken = (
-    signingValue("ANITABI_MAPBOX_PUBLIC_TOKEN")
-        ?: localProperties.getProperty("ANITABI_MAPBOX_PUBLIC_TOKEN")
-    ).orEmpty().trim()
-require(mapboxPublicToken.isEmpty() || Regex("pk\\.[A-Za-z0-9._-]{20,400}").matches(mapboxPublicToken)) {
-    "ANITABI_MAPBOX_PUBLIC_TOKEN must be a Mapbox public (pk.) token"
-}
-val productionBackendBaseUrl = "https://api.anitabi.afunnypersonlol0.site"
-val backendBaseUrl = (
-    signingValue("ANITABI_BACKEND_BASE_URL")
-        ?: productionBackendBaseUrl
-    ).trimEnd('/')
-val backendBaseUri = runCatching { URI(backendBaseUrl) }
-    .getOrElse { throw GradleException("ANITABI_BACKEND_BASE_URL must be a valid HTTPS URL") }
-require(
-    backendBaseUri.scheme.equals("https", ignoreCase = true) &&
-        !backendBaseUri.host.isNullOrBlank() &&
-        backendBaseUri.userInfo == null &&
-        backendBaseUri.query == null &&
-        backendBaseUri.fragment == null &&
-        backendBaseUri.port in setOf(-1, 443) &&
-        backendBaseUri.normalize() == backendBaseUri
-) {
-    "ANITABI_BACKEND_BASE_URL must be a normalized HTTPS URL without credentials, query, or fragment"
-}
 val releaseSigningValues = listOf(
     releaseStorePath,
     releaseStorePassword,
@@ -60,8 +31,10 @@ val releaseSigningValues = listOf(
     releaseKeyPassword,
 )
 val releaseSigningReady = releaseSigningValues.all { it != null }
-// The AMap Android key is bound to this package and its signing certificate, so it is not a
-// secret once shipped. Builds without it leave AMap location switched off.
+// Every key for a route or map service is typed in by the user and lives on the phone only. This one
+// is the exception: AMap's location SDK takes a key bound to this package and its signing certificate,
+// so only whoever signs the APK can apply for it, and it is no secret once shipped. Builds without it
+// leave AMap location switched off.
 val amapApiKey = (
     signingValue("ANITABI_AMAP_API_KEY")
         ?: localProperties.getProperty("ANITABI_AMAP_API_KEY")
@@ -69,21 +42,13 @@ val amapApiKey = (
 require(amapApiKey.isEmpty() || Regex("[0-9A-Za-z]{16,64}").matches(amapApiKey)) {
     "ANITABI_AMAP_API_KEY must be an AMap Android key"
 }
-val signInternalTestApks = signingValue("ANITABI_SIGN_INTERNAL_TEST_APKS") == "true"
 val discoveryProfiling = providers.gradleProperty("ANITABI_DISCOVERY_PROFILING").orNull == "true"
 val draftRecoveryFixture = providers.gradleProperty("ANITABI_DRAFT_RECOVERY_FIXTURE").orNull == "true"
-val discoveryMeasurement = providers.gradleProperty("ANITABI_DISCOVERY_MEASUREMENT").orNull == "true"
 // Debug builds are signed with another key, so a release can never replace them; they check for
 // updates only when asked in Settings, unless this is set for a local test of the automatic path.
 val autoUpdateInDebug = providers.gradleProperty("ANITABI_AUTO_UPDATE").orNull == "true"
-// Profiling and measurement builds stay the build under test: no GitHub check or download at launch.
+// Profiling builds stay the build under test: no GitHub check or download at launch.
 val autoUpdateInRelease = !discoveryProfiling
-if (discoveryMeasurement && (!discoveryProfiling || draftRecoveryFixture)) {
-    throw GradleException("Discovery measurement requires profiling and cannot include the draft recovery fixture")
-}
-if (signInternalTestApks && !releaseSigningReady) {
-    throw GradleException("Internal signed tests require the complete existing release signing configuration")
-}
 if (releaseSigningValues.any { it != null } && !releaseSigningReady) {
     throw GradleException("Release signing requires all four ANITABI_* signing values")
 }
@@ -99,17 +64,18 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "cn.anitabi.navigator"
+        // Only the installed identity differs from the official app; the namespace stays the same so
+        // that its changes keep merging.
+        applicationId = "cn.anitabi.navigator.community"
         minSdk = 26
         targetSdk = 37
-        versionCode = 18
-        versionName = "0.4.3"
+        versionCode = 1
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "cn.anitabi.navigator.TestAnitabiRunner"
-        buildConfigField("String", "MAPBOX_PUBLIC_TOKEN", "\"$mapboxPublicToken\"")
-        buildConfigField("String", "BACKEND_BASE_URL", "\"$backendBaseUrl\"")
         buildConfigField("boolean", "DISCOVERY_PROFILING", discoveryProfiling.toString())
         buildConfigField("boolean", "DRAFT_RECOVERY_FIXTURE", "false")
+        // The official app's measurement build is not carried over; the code that asks for it is.
         buildConfigField("boolean", "DISCOVERY_MEASUREMENT", "false")
         buildConfigField("boolean", "AUTO_UPDATE", autoUpdateInRelease.toString())
         buildConfigField("boolean", "AMAP_API_KEY_CONFIGURED", amapApiKey.isNotEmpty().toString())
@@ -135,10 +101,8 @@ android {
             manifestPlaceholders["DRAFT_RECOVERY_FIXTURE"] = draftRecoveryFixture.toString()
             manifestPlaceholders["DEBUG_APPLICATION_NAME"] = if (draftRecoveryFixture)
                 "cn.anitabi.navigator.recovery.PlannerRecoveryApplication" else "cn.anitabi.navigator.AnitabiApplication"
-            if (signInternalTestApks) signingConfig = signingConfigs.getByName("release")
         }
         release {
-            buildConfigField("boolean", "DISCOVERY_MEASUREMENT", discoveryMeasurement.toString())
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -165,12 +129,6 @@ android {
     }
 
     sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
-    if (discoveryMeasurement) {
-        sourceSets.getByName("release") {
-            kotlin.directories.add("src/discoveryMeasurement/java")
-            manifest.srcFile("src/discoveryMeasurement/AndroidManifest.xml")
-        }
-    }
 }
 
 gradle.taskGraph.whenReady {
@@ -185,14 +143,6 @@ gradle.taskGraph.whenReady {
     if (requestsReleaseArtifact && draftRecoveryFixture) {
         throw GradleException("The draft recovery fixture is restricted to dedicated Debug test artifacts")
     }
-    if (requestsReleaseArtifact && discoveryMeasurement && !signInternalTestApks) {
-        throw GradleException("Discovery measurement artifacts require the protected internal signing configuration")
-    }
-    if (requestsReleaseArtifact && mapboxPublicToken.isBlank()) {
-        throw GradleException(
-            "Release builds require ANITABI_MAPBOX_PUBLIC_TOKEN from an ignored local property or environment variable.",
-        )
-    }
     if (
         requestsReleaseArtifact &&
         !rootProject.file("app/src/main/assets/approved_regions/territory_regions_v1.json").isFile
@@ -203,10 +153,8 @@ gradle.taskGraph.whenReady {
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
-    val firebaseBom = platform("com.google.firebase:firebase-bom:34.16.0")
 
     implementation(composeBom)
-    implementation(firebaseBom)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
     implementation("androidx.core:core-ktx:1.19.0")
     implementation("androidx.activity:activity-compose:1.13.0")
@@ -227,9 +175,6 @@ dependencies {
     implementation("org.maplibre.gl:android-sdk-opengl:13.0.2")
     implementation("com.google.android.gms:play-services-location:21.4.0")
     implementation("com.amap.api:location:11.3.101")
-    implementation("com.google.firebase:firebase-analytics")
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-crashlytics")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 

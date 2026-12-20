@@ -55,6 +55,11 @@ object TestTags {
     const val ONBOARDING_SKIP = "onboarding-skip"
     const val SETTINGS_CONTENT = "settings-content"
     const val APP_UPDATE = "app-update"
+    const val KEYS = "keys-screen"
+    const val KEYS_CONTENT = "keys-content"
+    const val KEYS_ENTRY = "keys-entry"
+    const val KEY_DELETE_CONFIRM = "key-delete-confirm"
+    const val MAP_FILL_IN_KEY = "map-fill-in-key"
 
     fun seriesChip(id: Long) = "series-chip-$id"
     fun relatedChip(id: Long) = "related-chip-$id"
@@ -63,4 +68,8 @@ object TestTags {
     fun workChip(id: Long) = "work-chip-$id"
     fun pointRow(id: String) = "point-row-$id"
     fun thumb(id: String) = "thumb-$id"
+    fun keyBlock(service: String) = "key-block-$service"
+    fun keyPaste(service: String) = "key-paste-$service"
+    fun keyTest(service: String) = "key-test-$service"
+    fun keyDelete(service: String) = "key-delete-$service"
 }

@@ -39,13 +39,17 @@ import cn.anitabi.navigator.R
 import cn.anitabi.navigator.navigation.AndroidLocationProvider
 import cn.anitabi.navigator.security.AppSettingsStore
 import cn.anitabi.navigator.ui.TestTags
+import cn.anitabi.navigator.ui.copy.KeyCopy
 import cn.anitabi.navigator.ui.copy.WelcomeCopy
 import cn.anitabi.navigator.ui.design.InkButton
 import cn.anitabi.navigator.ui.design.LocalAppColors
 import cn.anitabi.navigator.ui.design.Notice
+import cn.anitabi.navigator.ui.design.NoticeAction
 import cn.anitabi.navigator.ui.design.Space
 import cn.anitabi.navigator.ui.design.TextAction
 import cn.anitabi.navigator.ui.design.riseIn
+import cn.anitabi.navigator.ui.settings.KeyDesk
+import cn.anitabi.navigator.ui.settings.KeysScreen
 
 private val LocationPermissions = arrayOf(
     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -53,17 +57,19 @@ private val LocationPermissions = arrayOf(
 )
 
 /**
- * First run is one screen. Location is optional: whatever the user answers, the app opens.
+ * First run is one screen, with a way to the page for the user's own keys. Location is optional: whatever the user answers, the app opens.
  * Notifications, the overlay, background running and the AMap policy are asked for later,
  * when the feature that needs them is used.
  */
 @Composable
 fun OnboardingRoute(
     settingsStore: AppSettingsStore,
+    keyDesk: KeyDesk,
     onComplete: () -> Unit,
 ) {
     val context = LocalContext.current
     var saveFailed by rememberSaveable { mutableStateOf(false) }
+    var keysOpen by rememberSaveable { mutableStateOf(false) }
     val finish: () -> Unit = {
         runCatching { settingsStore.markOnboardingComplete() }
             .onSuccess { onComplete() }
@@ -73,8 +79,13 @@ fun OnboardingRoute(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { finish() }
 
+    if (keysOpen) {
+        KeysScreen(keyDesk, onBack = { keysOpen = false })
+        return
+    }
     WelcomeScreen(
         saveFailed = saveFailed,
+        onKeys = { keysOpen = true },
         onAllow = {
             saveFailed = false
             if (AndroidLocationProvider.hasLocationPermission(context)) {
@@ -91,7 +102,7 @@ fun OnboardingRoute(
 }
 
 @Composable
-internal fun WelcomeScreen(saveFailed: Boolean, onAllow: () -> Unit, onSkip: () -> Unit) {
+internal fun WelcomeScreen(saveFailed: Boolean, onAllow: () -> Unit, onSkip: () -> Unit, onKeys: () -> Unit = {}) {
     val c = LocalAppColors.current
     BoxWithConstraints(Modifier.fillMaxSize().background(c.surface)) {
         val screenHeight = maxHeight
@@ -127,6 +138,12 @@ internal fun WelcomeScreen(saveFailed: Boolean, onAllow: () -> Unit, onSkip: () 
                     style = MaterialTheme.typography.bodyLarge,
                     color = c.inkMuted,
                     modifier = Modifier.riseIn(3).padding(top = Space.s),
+                )
+                NoticeAction(
+                    KeyCopy.WELCOME,
+                    KeyCopy.FILL_IN,
+                    onKeys,
+                    Modifier.riseIn(3).padding(top = Space.s).testTag(TestTags.KEYS_ENTRY),
                 )
                 if (saveFailed) Notice(WelcomeCopy.SAVE_FAILED, Modifier.padding(top = Space.m), warning = true)
                 Spacer(Modifier.height(Space.xxl))

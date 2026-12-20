@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import cn.anitabi.navigator.ui.discovery.DiscoveryLocationSource
 import cn.anitabi.navigator.ui.discovery.DiscoveryViewModel
 import cn.anitabi.navigator.ui.AppShell
+import cn.anitabi.navigator.ui.map.LocalApiKeys
 
 class MainActivity : ComponentActivity() {
     private var windowDiagnostics: java.io.Closeable? = null
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
             var imagesEnabled by remember { mutableStateOf(container.appSettingsStore.imageMarkersEnabled()) }
             androidx.compose.runtime.CompositionLocalProvider(
                 cn.anitabi.navigator.diagnostics.LocalDiscoveryTrace provides diagnostics.trace,
+                LocalApiKeys provides container.apiKeyStore,
             ) { AnitabiTheme(appearance = appearance) {
                 val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 // The bars follow the app's own light or dark choice, which can differ from the
@@ -115,6 +117,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         OnboardingRoute(
                             settingsStore = container.appSettingsStore,
+                            keyDesk = container.keyDesk,
                             onComplete = { onboardingComplete = true },
                         )
                     }

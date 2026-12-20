@@ -23,10 +23,6 @@ import cn.anitabi.navigator.navigation.LocationPermissionState
 import cn.anitabi.navigator.navigation.LocationSourceCheck
 import cn.anitabi.navigator.navigation.LocationSourceKind
 import cn.anitabi.navigator.navigation.details
-import cn.anitabi.navigator.telemetry.TelemetryConsent
-import cn.anitabi.navigator.telemetry.TelemetryConsentController
-import cn.anitabi.navigator.telemetry.TelemetryConsentStore
-import cn.anitabi.navigator.telemetry.TelemetryRuntime
 import cn.anitabi.navigator.ui.TestTags
 import cn.anitabi.navigator.ui.copy.CommonCopy
 import cn.anitabi.navigator.ui.copy.SettingsCopy
@@ -109,9 +105,8 @@ class LocationCheckScreenTest {
 
     @Test
     fun settingsRowOpensTheCheckOnTheDevicesOwnProvidersAndBackReturns() {
-        val controller = TelemetryConsentController(SilentConsentStore(), SilentTelemetryRuntime())
         composeRule.setContent {
-            AnitabiTheme { SettingsScreen(onBack = {}, telemetryConsentController = controller) }
+            AnitabiTheme { SettingsScreen(onBack = {}) }
         }
 
         composeRule.onNodeWithTag(TestTags.SETTINGS_CONTENT).performScrollToNode(hasText(SettingsCopy.LOCATION_CHECK))
@@ -151,19 +146,6 @@ class LocationCheckScreenTest {
         }
         override val nativeClipboard: ClipboardManager
             get() = error("The page only writes through setClipEntry")
-    }
-
-    private class SilentConsentStore : TelemetryConsentStore {
-        override fun telemetryConsent() = TelemetryConsent()
-        override fun setAnalyticsConsent(enabled: Boolean) = Unit
-        override fun setCrashlyticsConsent(enabled: Boolean) = Unit
-    }
-
-    private class SilentTelemetryRuntime : TelemetryRuntime {
-        override fun setAnalyticsCollectionEnabled(enabled: Boolean) = Unit
-        override fun resetAnalyticsData() = Unit
-        override fun setCrashlyticsCollectionEnabled(enabled: Boolean) = Unit
-        override fun deleteUnsentCrashReports() = Unit
     }
 
     private companion object {

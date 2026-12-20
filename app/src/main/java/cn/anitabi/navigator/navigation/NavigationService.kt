@@ -27,6 +27,8 @@ import cn.anitabi.navigator.core.navigation.afterRouteRefresh
 import cn.anitabi.navigator.core.routing.isExternalMapFailure
 import cn.anitabi.navigator.data.network.ApiException
 import cn.anitabi.navigator.data.repository.ConcurrentTourUpdateException
+import cn.anitabi.navigator.ui.copy.keyFailureMessage
+import cn.anitabi.navigator.ui.copy.RouteErrorCopy
 import java.time.OffsetDateTime
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -270,7 +272,8 @@ class NavigationService : Service(), TextToSpeech.OnInitListener {
         } catch (exception: Exception) {
             failAndStop(
                 if (routeRefreshRequired) {
-                    ROUTE_REFRESH_REQUIRED_MESSAGE
+                    // Trying again does not help when a key is missing, refused or used up.
+                    keyFailureMessage(exception) ?: ROUTE_REFRESH_REQUIRED_MESSAGE
                 } else {
                     navigationFailureMessage(exception)
                 },
@@ -767,7 +770,7 @@ class NavigationService : Service(), TextToSpeech.OnInitListener {
         )
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_navigation_notification)
-            .setContentTitle("巡礼手帳 · 连续导航")
+            .setContentTitle("巡礼手帳 社区版 · 连续导航")
             .setContentText(text)
             .setContentIntent(openIntent)
             .setOngoing(true)
@@ -923,9 +926,10 @@ internal suspend fun completeNavigationCleanup(
 }
 
 internal fun navigationFailureMessage(throwable: Throwable): String = when (throwable) {
-    is ApiException.QuotaExhausted -> "大家共用的路线查询次数用完了，暂时无法开始；最晚下个月初恢复，不会产生费用"
+    is ApiException.KeyMissing, is ApiException.KeyRejected, is ApiException.QuotaExhausted ->
+        keyFailureMessage(throwable) ?: RouteErrorCopy.QUOTA
     is ApiException.RateLimited -> "请求过于频繁，请稍后再试"
-    is ApiException.Unauthenticated -> "匿名连接失败，请检查网络后重试"
+    is ApiException.Unauthenticated -> RouteErrorCopy.SIGN_IN
     is ApiException.InvalidArgument -> "路线请求参数无效，请返回重新生成路线"
     is ApiException.NoRoute, is ApiException.NotFound -> "未找到可用路线，请返回重新生成"
     is ApiException.UpstreamUnavailable -> "路线服务暂时不可用，请稍后再试"

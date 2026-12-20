@@ -39,9 +39,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cn.anitabi.navigator.BuildConfig
 import cn.anitabi.navigator.security.AppAppearance
-import cn.anitabi.navigator.telemetry.TelemetryConsentController
 import cn.anitabi.navigator.ui.TestTags
 import cn.anitabi.navigator.ui.copy.CommonCopy
+import cn.anitabi.navigator.ui.copy.KeyCopy
 import cn.anitabi.navigator.ui.copy.SettingsCopy
 import cn.anitabi.navigator.ui.copy.UpdateCopy
 import cn.anitabi.navigator.ui.design.DialogAction
@@ -63,7 +63,7 @@ import cn.anitabi.navigator.ui.design.ValueRow
 import cn.anitabi.navigator.update.UpdateFailure
 import cn.anitabi.navigator.update.UpdateState
 
-private const val REPOSITORY_URL = "https://github.com/realMisakaMikoto/junrei_navi/blob/main"
+internal const val REPOSITORY_URL = "https://github.com/realMisakaMikoto/junrei_navi_community/blob/main"
 private const val LICENSE_URL = "$REPOSITORY_URL/LICENSE"
 private const val PRIVACY_URL = "$REPOSITORY_URL/PRIVACY.md"
 internal val CONTENT_MAX_WIDTH = 640.dp
@@ -80,7 +80,6 @@ private val Sources = listOf(
     SettingsCopy.SOURCE_GOOGLE to "https://developers.google.com/maps/documentation/routes",
     SettingsCopy.SOURCE_AMAP to "https://lbs.amap.com/api/webservice/summary",
     SettingsCopy.SOURCE_TRANSITOUS to "https://transitous.org/sources/",
-    SettingsCopy.SOURCE_FIREBASE to "https://firebase.google.com/",
 )
 
 private enum class SettingsDialog { SOURCES }
@@ -89,7 +88,6 @@ private enum class SettingsDialog { SOURCES }
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    telemetryConsentController: TelemetryConsentController,
     appearance: AppAppearance = AppAppearance.SYSTEM,
     onAppearanceChange: (AppAppearance) -> Unit = {},
     imageMarkersEnabled: Boolean = true,
@@ -101,12 +99,12 @@ fun SettingsScreen(
     /** Whether the user agreed to AMap location; null on a build that cannot use it, which hides the switch. */
     amapLocationEnabled: Boolean? = null,
     onAmapLocationChange: (Boolean) -> Unit = {},
+    onKeys: () -> Unit = {},
 ) {
     val c = LocalAppColors.current
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val openLink: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
-    var telemetry by remember(telemetryConsentController) { mutableStateOf(telemetryConsentController.currentConsent()) }
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
     var openFailed by rememberSaveable { mutableStateOf(false) }
     var locationCheckOpen by rememberSaveable { mutableStateOf(false) }
@@ -145,22 +143,15 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().testTag(TestTags.APPEARANCE_SETTINGS),
                 )
 
+                SectionTitle(SettingsCopy.SERVICES)
+                RowGroup { SettingRow(KeyCopy.TITLE, onClick = onKeys, modifier = Modifier.testTag(TestTags.KEYS_ENTRY)) }
+
                 SectionTitle(SettingsCopy.MAP)
                 RowGroup { SwitchRow(SettingsCopy.SHOW_SCREENSHOTS, imageMarkersEnabled, onImageMarkersEnabledChange) }
 
-                SectionTitle(SettingsCopy.PRIVACY)
-                RowGroup {
-                    SwitchRow(SettingsCopy.ANALYTICS, telemetry.analyticsEnabled, { enabled ->
-                        telemetryConsentController.setAnalyticsConsent(enabled)
-                        telemetry = telemetry.copy(analyticsEnabled = enabled)
-                    })
-                    SwitchRow(SettingsCopy.CRASH_REPORTS, telemetry.crashlyticsEnabled, { enabled ->
-                        telemetryConsentController.setCrashlyticsConsent(enabled)
-                        telemetry = telemetry.copy(crashlyticsEnabled = enabled)
-                    })
-                    if (amapLocationEnabled != null) {
-                        SwitchRow(SettingsCopy.AMAP_LOCATION, amapLocationEnabled, onAmapLocationChange)
-                    }
+                if (amapLocationEnabled != null) {
+                    SectionTitle(SettingsCopy.PRIVACY)
+                    RowGroup { SwitchRow(SettingsCopy.AMAP_LOCATION, amapLocationEnabled, onAmapLocationChange) }
                 }
 
                 SectionTitle(SettingsCopy.NAVIGATION)
@@ -205,7 +196,7 @@ fun SettingsScreen(
             onDismissRequest = { dialog = null },
             title = { Text(SettingsCopy.SOURCES) },
             text = {
-                // Eight links are taller than a small screen at a large font size.
+                // Seven links are taller than a small screen at a large font size.
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                     Sources.forEach { (label, url) -> SourceLink(label) { openLink(url) } }
                 }

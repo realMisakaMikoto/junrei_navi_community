@@ -12,7 +12,7 @@ object ExternalMapCopy {
     const val ENDED = "这次巡礼已结束"
     const val STARTED_FROM = "出发时的位置"
 
-    const val NOTIFICATION_TITLE = "巡礼手帳 · 外部地图"
+    const val NOTIFICATION_TITLE = "巡礼手帳 社区版 · 外部地图"
     const val OPEN_LEG = "打开本段"
     const val CONFIRM_ARRIVAL = "确认到达"
     const val NEXT_LEG = "开始下一段"

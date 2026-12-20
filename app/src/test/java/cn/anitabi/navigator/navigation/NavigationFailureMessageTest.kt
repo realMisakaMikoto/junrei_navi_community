@@ -2,12 +2,16 @@ package cn.anitabi.navigator.navigation
 
 import cn.anitabi.navigator.core.model.Anime
 import cn.anitabi.navigator.core.model.EndPolicy
+import cn.anitabi.navigator.core.model.MapProvider
 import cn.anitabi.navigator.core.model.NavigationProgress
 import cn.anitabi.navigator.core.model.NavigationState
 import cn.anitabi.navigator.core.model.RouteObjective
 import cn.anitabi.navigator.core.model.TourPlan
 import cn.anitabi.navigator.core.model.TravelMode
 import cn.anitabi.navigator.data.network.ApiException
+import cn.anitabi.navigator.data.network.KeyProblem
+import cn.anitabi.navigator.security.KeyService
+import cn.anitabi.navigator.ui.copy.KeyCopy
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -16,10 +20,15 @@ import org.junit.Test
 
 class NavigationFailureMessageTest {
     @Test
-    fun `a used up shared quota says when it comes back and that nothing is charged`() {
+    fun `trouble with a key or its allowance names the service`() {
+        assertEquals(KeyCopy.QUOTA_GOOGLE, navigationFailureMessage(ApiException.QuotaExhausted(MapProvider.GOOGLE)))
         assertEquals(
-            "大家共用的路线查询次数用完了，暂时无法开始；最晚下个月初恢复，不会产生费用",
-            navigationFailureMessage(ApiException.QuotaExhausted()),
+            "还没有填写高德 Key，请到设置的“服务与 Key”里填写",
+            navigationFailureMessage(ApiException.KeyMissing(KeyService.AMAP)),
+        )
+        assertEquals(
+            "Google Key 不对或已作废，请重新粘贴",
+            navigationFailureMessage(ApiException.KeyRejected(KeyService.GOOGLE, KeyProblem.INVALID)),
         )
     }
 

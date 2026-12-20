@@ -33,10 +33,6 @@ import cn.anitabi.navigator.core.model.TourPlan
 import cn.anitabi.navigator.core.model.TravelMode
 import cn.anitabi.navigator.data.repository.PilgrimageData
 import cn.anitabi.navigator.navigation.NavigationRuntimeState
-import cn.anitabi.navigator.telemetry.TelemetryConsent
-import cn.anitabi.navigator.telemetry.TelemetryConsentController
-import cn.anitabi.navigator.telemetry.TelemetryConsentStore
-import cn.anitabi.navigator.telemetry.TelemetryRuntime
 import cn.anitabi.navigator.ui.copy.PreviewCopy
 import cn.anitabi.navigator.ui.copy.NavigationCopy
 import cn.anitabi.navigator.ui.copy.SettingsCopy
@@ -177,35 +173,13 @@ class UiRedesignContractTest {
     }
 
     @Test
-    fun settingsScreen_keepsTelemetryOptInExplicitAndImmediate() {
-        val store = FakeTelemetryConsentStore()
-        val runtime = FakeTelemetryRuntime()
-        val controller = TelemetryConsentController(store, runtime)
-
+    fun settingsScreen_creditsTheMapAndEveryRouteSource() {
         composeRule.setContent {
-            AnitabiTheme {
-                SettingsScreen(onBack = {}, telemetryConsentController = controller)
-            }
+            AnitabiTheme { SettingsScreen(onBack = {}) }
         }
 
         composeRule.onNodeWithTag(TestTags.SETTINGS).assertIsDisplayed()
         composeRule.onNodeWithTag(TestTags.SETTINGS).captureFrontendReview("settings")
-        composeRule.runOnIdle { assertFalse(store.consent.analyticsEnabled) }
-        composeRule.onNodeWithTag(TestTags.SETTINGS_CONTENT).performScrollToNode(hasText(SettingsCopy.ANALYTICS))
-        composeRule.onNodeWithText(SettingsCopy.ANALYTICS).performScrollTo().performClick()
-        composeRule.runOnIdle {
-            assertTrue(store.consent.analyticsEnabled)
-            assertTrue(runtime.analyticsEnabled)
-        }
-    }
-
-    @Test
-    fun settingsScreen_creditsTheMapAndEveryRouteSource() {
-        val controller = TelemetryConsentController(FakeTelemetryConsentStore(), FakeTelemetryRuntime())
-        composeRule.setContent {
-            AnitabiTheme { SettingsScreen(onBack = {}, telemetryConsentController = controller) }
-        }
-
         // The about group is the last one of the page, below the first screenful.
         composeRule.onNodeWithText(SettingsCopy.SOURCES).performScrollTo().performClick()
         listOf(
@@ -312,33 +286,5 @@ class UiRedesignContractTest {
             estimatedDurationSeconds = 2520.0,
             attribution = listOf("Local UI fixture"),
         )
-    }
-
-    private class FakeTelemetryConsentStore : TelemetryConsentStore {
-        var consent = TelemetryConsent()
-
-        override fun telemetryConsent(): TelemetryConsent = consent
-
-        override fun setAnalyticsConsent(enabled: Boolean) {
-            consent = consent.copy(analyticsEnabled = enabled)
-        }
-
-        override fun setCrashlyticsConsent(enabled: Boolean) {
-            consent = consent.copy(crashlyticsEnabled = enabled)
-        }
-    }
-
-    private class FakeTelemetryRuntime : TelemetryRuntime {
-        var analyticsEnabled = false
-
-        override fun setAnalyticsCollectionEnabled(enabled: Boolean) {
-            analyticsEnabled = enabled
-        }
-
-        override fun resetAnalyticsData() = Unit
-
-        override fun setCrashlyticsCollectionEnabled(enabled: Boolean) = Unit
-
-        override fun deleteUnsentCrashReports() = Unit
     }
 }

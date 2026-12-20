@@ -7,55 +7,24 @@ import cn.anitabi.navigator.core.model.RouteObjective
 import cn.anitabi.navigator.core.model.TransitRoutingPreference
 import cn.anitabi.navigator.core.model.TransitTravelMode
 import cn.anitabi.navigator.core.model.TravelMode
-import cn.anitabi.navigator.data.auth.IdTokenProvider
 import cn.anitabi.navigator.data.network.ApiException
-import cn.anitabi.navigator.data.network.ApiHttpClient
-import cn.anitabi.navigator.data.network.UserAgentInterceptor
-import cn.anitabi.navigator.data.network.backend.BackendApi
 import kotlinx.coroutines.runBlocking
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
 class RoutingProvidersTest {
-    private lateinit var server: MockWebServer
-    private lateinit var api: BackendApi
-
-    @Before
-    fun setUp() {
-        server = MockWebServer()
-        server.start()
-        api = BackendApi(
-            httpClient = ApiHttpClient(UserAgentInterceptor("AnitabiNavigator", "test", "https://example.org")),
-            tokenProvider = IdTokenProvider { "test-token" },
-            baseUrl = server.url("/").toString(),
-            appVersion = "0.4.0",
-            regionDataVersion = { "TEST_ONLY-v1" },
-        )
-    }
-
-    @After
-    fun tearDown() {
-        server.shutdown()
-    }
+    private val api = ScriptedRoutesApi()
 
     @Test
     fun `road provider maps matrix unreachable elements and Google polyline`() = runBlocking {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"elements":[{"originIndex":0,"destinationIndex":0,"status":"OK","distanceMeters":0,"durationSeconds":0},{"originIndex":0,"destinationIndex":1,"status":"UNREACHABLE"},{"originIndex":1,"destinationIndex":0,"status":"OK","distanceMeters":1000,"durationSeconds":600},{"originIndex":1,"destinationIndex":1,"status":"OK","distanceMeters":0,"durationSeconds":0}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"elements":[{"originIndex":0,"destinationIndex":0,"status":"OK","distanceMeters":0,"durationSeconds":0},{"originIndex":0,"destinationIndex":1,"status":"UNREACHABLE"},{"originIndex":1,"destinationIndex":0,"status":"OK","distanceMeters":1000,"durationSeconds":600},{"originIndex":1,"destinationIndex":1,"status":"OK","distanceMeters":0,"durationSeconds":0}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":1000,"durationSeconds":600,"legs":[{"distanceMeters":1000,"durationSeconds":600,"encodedPolyline":"_p~iF~ps|U_ulLnnqC_mqNvxq`@","steps":[{"travelMode":"WALK","distanceMeters":1000,"durationSeconds":600,"encodedPolyline":"_p~iF~ps|U_ulLnnqC_mqNvxq`@","instruction":"直行"}]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":1000,"durationSeconds":600,"legs":[{"distanceMeters":1000,"durationSeconds":600,"encodedPolyline":"_p~iF~ps|U_ulLnnqC_mqNvxq`@","steps":[{"travelMode":"WALK","distanceMeters":1000,"durationSeconds":600,"encodedPolyline":"_p~iF~ps|U_ulLnnqC_mqNvxq`@","instruction":"直行"}]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
         val provider = BackendRoadRoutingProvider(api)
         val points = listOf(GeoPoint(38.5, -120.2), GeoPoint(43.252, -126.453))
@@ -71,10 +40,8 @@ class RoutingProvidersTest {
 
     @Test
     fun `transit provider keeps Google line stop times and uses no invented platform`() = runBlocking {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":5200,"durationSeconds":1020,"legs":[{"distanceMeters":5200,"durationSeconds":1020,"steps":[{"travelMode":"WALK","distanceMeters":200,"durationSeconds":180,"encodedPolyline":"_p~iF~ps|U_ulLnnqC"},{"travelMode":"TRANSIT","distanceMeters":4800,"durationSeconds":720,"encodedPolyline":"_ulLnnqC_mqNvxq`@","transit":{"departureStop":"Tokyo","arrivalStop":"Ueno","departureTime":"2026-07-29T00:03:00Z","arrivalTime":"2026-07-29T00:15:00Z","departureTimeZone":"Asia/Tokyo","arrivalTimeZone":"Asia/Tokyo","lineShortName":"JY","headsign":"Ueno","vehicleType":"HEAVY_RAIL","stopCount":3}},{"travelMode":"WALK","distanceMeters":200,"durationSeconds":120}]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":5200,"durationSeconds":1020,"legs":[{"distanceMeters":5200,"durationSeconds":1020,"steps":[{"travelMode":"WALK","distanceMeters":200,"durationSeconds":180,"encodedPolyline":"_p~iF~ps|U_ulLnnqC"},{"travelMode":"TRANSIT","distanceMeters":4800,"durationSeconds":720,"encodedPolyline":"_ulLnnqC_mqNvxq`@","transit":{"departureStop":"Tokyo","arrivalStop":"Ueno","departureTime":"2026-07-29T00:03:00Z","arrivalTime":"2026-07-29T00:15:00Z","departureTimeZone":"Asia/Tokyo","arrivalTimeZone":"Asia/Tokyo","lineShortName":"JY","headsign":"Ueno","vehicleType":"HEAVY_RAIL","stopCount":3}},{"travelMode":"WALK","distanceMeters":200,"durationSeconds":120}]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
         val journey = BackendTransitJourneyProvider(api).journey(
             from = GeoPoint(38.5, -120.2),
@@ -90,9 +57,9 @@ class RoutingProvidersTest {
         assertEquals("2026-07-29T00:00:00Z", journey.departureTime)
         assertEquals("2026-07-29T00:17:00Z", journey.arrivalTime)
         assertEquals(TravelMode.WALK, journey.legs.first().mode)
-        val body = server.takeRequest().body.readUtf8()
-        assertTrue(body.contains("\"transitRoutingPreference\":\"LESS_WALKING\""))
-        assertTrue(body.contains("\"transitTravelModes\":[\"BUS\",\"TRAIN\"]"))
+        val asked = api.routes.single()
+        assertEquals(TransitRoutingPreference.LESS_WALKING, asked.routingPreference)
+        assertEquals(setOf(TransitTravelMode.BUS, TransitTravelMode.TRAIN), asked.travelModes)
         val transit = journey.legs[1].transit!!
         assertEquals("JY", transit.line)
         assertEquals("Ueno", transit.direction)
@@ -111,10 +78,8 @@ class RoutingProvidersTest {
 
     @Test
     fun `Japan transit from Transitous keeps its provider and credit on every leg`() = runBlocking {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":5200,"durationSeconds":1020,"legs":[{"distanceMeters":5200,"durationSeconds":1020,"steps":[{"travelMode":"WALK","distanceMeters":200,"durationSeconds":180,"encodedPolyline":"_p~iF~ps|U_ulLnnqC"},{"travelMode":"TRANSIT","distanceMeters":5000,"durationSeconds":840,"encodedPolyline":"_ulLnnqC_mqNvxq`@","transit":{"departureStop":"A","arrivalStop":"B","departureTime":"2026-07-29T00:03:00Z","arrivalTime":"2026-07-29T00:17:00Z","lineShortName":"T","vehicleType":"HEAVY_RAIL","stopCount":4}}]}],"provider":"TRANSITOUS","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":5200,"durationSeconds":1020,"legs":[{"distanceMeters":5200,"durationSeconds":1020,"steps":[{"travelMode":"WALK","distanceMeters":200,"durationSeconds":180,"encodedPolyline":"_p~iF~ps|U_ulLnnqC"},{"travelMode":"TRANSIT","distanceMeters":5000,"durationSeconds":840,"encodedPolyline":"_ulLnnqC_mqNvxq`@","transit":{"departureStop":"A","arrivalStop":"B","departureTime":"2026-07-29T00:03:00Z","arrivalTime":"2026-07-29T00:17:00Z","lineShortName":"T","vehicleType":"HEAVY_RAIL","stopCount":4}}]}],"provider":"TRANSITOUS","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
 
         val journey = BackendTransitJourneyProvider(api).journey(
@@ -127,15 +92,15 @@ class RoutingProvidersTest {
         assertTrue(journey.legs.any { it.mode == TravelMode.TRANSIT })
         assertTrue(journey.legs.all { it.provider == MapProvider.TRANSITOUS })
         assertTrue(journey.legs.all { it.source == TRANSITOUS_SOURCE })
-        assertTrue(server.takeRequest().path.orEmpty().startsWith("/v3/route"))
+        assertEquals(MapProvider.TRANSITOUS, api.routes.single().provider)
     }
 
     @Test
     fun `a walk served in place of a Transitous ride keeps the requested time and Google as its source`() = runBlocking {
         val from = GeoPoint(38.5, -120.2)
         val to = GeoPoint(43.252, -126.453)
-        server.enqueue(MockResponse().setBody(servedWalk(provider = "GOOGLE")))
-        server.enqueue(MockResponse().setBody(servedWalk(provider = "GOOGLE")))
+        api.enqueue(servedWalk(provider = "GOOGLE"))
+        api.enqueue(servedWalk(provider = "GOOGLE"))
         val provider = BackendTransitJourneyProvider(api)
 
         val departing = provider.journey(
@@ -156,12 +121,12 @@ class RoutingProvidersTest {
         assertEquals(from to to, leg.from to leg.to)
         assertEquals(3, leg.geometry.size)
         assertEquals("直行", leg.steps.single().instruction)
-        repeat(2) { assertEquals("1", server.takeRequest().getHeader(BackendApi.WALK_FALLBACK_HEADER)) }
+        assertEquals(listOf(MapProvider.GOOGLE, MapProvider.GOOGLE), api.routes.map { it.walkFallbackProvider })
     }
 
     @Test
     fun `a walk served in the AMap region stays with AMap`() = runBlocking {
-        server.enqueue(MockResponse().setBody(servedWalk(provider = "AMAP")))
+        api.enqueue(servedWalk(provider = "AMAP"))
 
         val journey = BackendTransitJourneyProvider(api).journey(
             from = GeoPoint(38.5, -120.2),
@@ -176,10 +141,8 @@ class RoutingProvidersTest {
 
     @Test
     fun `a served walk must be one stretch`() {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":0,"durationSeconds":0,"legs":[],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1","servedMode":"WALK"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":0,"durationSeconds":0,"legs":[],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1","servedMode":"WALK"}""",
         )
         assertThrows(ApiException.InvalidResponse::class.java) {
             runBlocking {
@@ -198,10 +161,8 @@ class RoutingProvidersTest {
 
     @Test
     fun `arrive-by journey includes the trailing walk in its actual arrival`() = runBlocking {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":5200,"durationSeconds":1020,"legs":[{"distanceMeters":5200,"durationSeconds":1020,"steps":[{"travelMode":"WALK","distanceMeters":200,"durationSeconds":180},{"travelMode":"TRANSIT","distanceMeters":4800,"durationSeconds":720,"transit":{"departureStop":"A","arrivalStop":"B","departureTime":"2026-07-29T09:03:00+09:00","arrivalTime":"2026-07-29T09:15:00+09:00","lineShortName":"T","vehicleType":"TRAIN","stopCount":3}},{"travelMode":"WALK","distanceMeters":200,"durationSeconds":120}]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":5200,"durationSeconds":1020,"legs":[{"distanceMeters":5200,"durationSeconds":1020,"steps":[{"travelMode":"WALK","distanceMeters":200,"durationSeconds":180},{"travelMode":"TRANSIT","distanceMeters":4800,"durationSeconds":720,"transit":{"departureStop":"A","arrivalStop":"B","departureTime":"2026-07-29T09:03:00+09:00","arrivalTime":"2026-07-29T09:15:00+09:00","lineShortName":"T","vehicleType":"TRAIN","stopCount":3}},{"travelMode":"WALK","distanceMeters":200,"durationSeconds":120}]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
 
         val journey = BackendTransitJourneyProvider(api).journey(
@@ -213,17 +174,15 @@ class RoutingProvidersTest {
         assertEquals("2026-07-29T09:00:00+09:00", journey.departureTime)
         assertEquals("2026-07-29T09:17:00+09:00", journey.arrivalTime)
         assertEquals(TravelMode.WALK, journey.legs.last().mode)
-        val body = server.takeRequest().body.readUtf8()
-        assertTrue(body.contains("\"arrivalTime\":\"2026-07-29T09:30:00+09:00\""))
-        assertTrue(!body.contains("departureTime"))
+        val asked = api.routes.single()
+        assertEquals("2026-07-29T09:30:00+09:00", asked.arrivalTime)
+        assertNull(asked.departureTime)
     }
 
     @Test
     fun `transit provider rejects positive route without transit step evidence`() {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":1200,"durationSeconds":600,"legs":[{"distanceMeters":1200,"durationSeconds":600,"steps":[]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":1200,"durationSeconds":600,"legs":[{"distanceMeters":1200,"durationSeconds":600,"steps":[]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
 
         val exception = assertThrows(ApiException.InvalidResponse::class.java) {
@@ -241,10 +200,8 @@ class RoutingProvidersTest {
 
     @Test
     fun `transit provider preserves zero-distance route as a non-transit connector`() = runBlocking {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":0,"durationSeconds":0,"legs":[{"distanceMeters":0,"durationSeconds":0,"steps":[]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":0,"durationSeconds":0,"legs":[{"distanceMeters":0,"durationSeconds":0,"steps":[]}],"provider":"GOOGLE","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
         val coordinate = GeoPoint(35.0, 139.0)
 
@@ -262,10 +219,8 @@ class RoutingProvidersTest {
 
     @Test
     fun `AMap road route without a polyline is drawn as a straight line between its ends`() = runBlocking {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":1000,"durationSeconds":600,"legs":[{"distanceMeters":1000,"durationSeconds":600,"steps":[]}],"provider":"AMAP","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":1000,"durationSeconds":600,"legs":[{"distanceMeters":1000,"durationSeconds":600,"steps":[]}],"provider":"AMAP","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
         val from = GeoPoint(30.0, 120.0)
         val to = GeoPoint(30.1, 120.1)
@@ -281,10 +236,8 @@ class RoutingProvidersTest {
 
     @Test
     fun `AMap nontrivial transit route rejects missing geometry`() {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":1000,"durationSeconds":600,"legs":[{"distanceMeters":1000,"durationSeconds":600,"steps":[{"travelMode":"TRANSIT","distanceMeters":1000,"durationSeconds":600,"transit":{"lineShortName":"T","vehicleType":"BUS"}}]}],"provider":"AMAP","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":1000,"durationSeconds":600,"legs":[{"distanceMeters":1000,"durationSeconds":600,"steps":[{"travelMode":"TRANSIT","distanceMeters":1000,"durationSeconds":600,"transit":{"lineShortName":"T","vehicleType":"BUS"}}]}],"provider":"AMAP","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
 
         assertThrows(ApiException.InvalidResponse::class.java) {
@@ -301,10 +254,8 @@ class RoutingProvidersTest {
 
     @Test
     fun `AMap transit with a change becomes one leg per walk and ride`() = runBlocking {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":13380,"durationSeconds":1835,"encodedPolyline":"skbvD_ol{UglR_pR","legs":[{"distanceMeters":13380,"durationSeconds":1835,"steps":[{"travelMode":"WALK","distanceMeters":100,"durationSeconds":90,"encodedPolyline":"skbvD_ol{UsD?","instruction":"Walk north"},{"travelMode":"WALK","distanceMeters":110,"durationSeconds":95,"encodedPolyline":"gqbvD_ol{UgE?","instruction":"Walk on"},{"travelMode":"TRANSIT","distanceMeters":6000,"durationSeconds":900,"encodedPolyline":"owbvD_ol{U_kHowH","transit":{"lineName":"Line 1","vehicleType":"SUBWAY","departureStop":"Stop A","arrivalStop":"Stop B"}},{"travelMode":"WALK","distanceMeters":110,"durationSeconds":0,"encodedPolyline":"oclvDogv{UgE?"},{"travelMode":"TRANSIT","distanceMeters":7000,"durationSeconds":600,"transit":{"lineName":"Line 2","vehicleType":"TRAIN","departureStop":"Stop C","arrivalStop":"Stop D"}},{"travelMode":"WALK","distanceMeters":60,"durationSeconds":50,"encodedPolyline":"wuuvD_``|UcB?"}]}],"provider":"AMAP","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":13380,"durationSeconds":1835,"encodedPolyline":"skbvD_ol{UglR_pR","legs":[{"distanceMeters":13380,"durationSeconds":1835,"steps":[{"travelMode":"WALK","distanceMeters":100,"durationSeconds":90,"encodedPolyline":"skbvD_ol{UsD?","instruction":"Walk north"},{"travelMode":"WALK","distanceMeters":110,"durationSeconds":95,"encodedPolyline":"gqbvD_ol{UgE?","instruction":"Walk on"},{"travelMode":"TRANSIT","distanceMeters":6000,"durationSeconds":900,"encodedPolyline":"owbvD_ol{U_kHowH","transit":{"lineName":"Line 1","vehicleType":"SUBWAY","departureStop":"Stop A","arrivalStop":"Stop B"}},{"travelMode":"WALK","distanceMeters":110,"durationSeconds":0,"encodedPolyline":"oclvDogv{UgE?"},{"travelMode":"TRANSIT","distanceMeters":7000,"durationSeconds":600,"transit":{"lineName":"Line 2","vehicleType":"TRAIN","departureStop":"Stop C","arrivalStop":"Stop D"}},{"travelMode":"WALK","distanceMeters":60,"durationSeconds":50,"encodedPolyline":"wuuvD_``|UcB?"}]}],"provider":"AMAP","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
         val from = GeoPoint(30.0, 120.0)
         val to = GeoPoint(30.1, 120.1)
@@ -335,10 +286,8 @@ class RoutingProvidersTest {
 
     @Test
     fun `AMap transit keeps the stop endpoints and draws the backend's WGS84 shape`() = runBlocking {
-        server.enqueue(
-            MockResponse().setBody(
-                """{"distanceMeters":1000,"durationSeconds":600,"encodedPolyline":"_p~iF~ps|U_ulLnnqC","legs":[{"distanceMeters":1000,"durationSeconds":600,"steps":[{"travelMode":"TRANSIT","distanceMeters":1000,"durationSeconds":600,"encodedPolyline":"_p~iF~ps|U_ulLnnqC","transit":{"lineShortName":"T","vehicleType":"BUS"}}]}],"provider":"AMAP","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
-            ),
+        api.enqueue(
+            """{"distanceMeters":1000,"durationSeconds":600,"encodedPolyline":"_p~iF~ps|U_ulLnnqC","legs":[{"distanceMeters":1000,"durationSeconds":600,"steps":[{"travelMode":"TRANSIT","distanceMeters":1000,"durationSeconds":600,"encodedPolyline":"_p~iF~ps|U_ulLnnqC","transit":{"lineShortName":"T","vehicleType":"BUS"}}]}],"provider":"AMAP","coordinateSystem":"WGS84","regionDataVersion":"TEST_ONLY-v1"}""",
         )
         val from = GeoPoint(30.0, 120.0)
         val to = GeoPoint(30.1, 120.1)

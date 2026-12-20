@@ -94,9 +94,6 @@ class PlannerRecoveryApplication : AnitabiApplication() {
                 it.progress?.state in setOf(NavigationState.NAVIGATING, NavigationState.ARRIVING, NavigationState.DWELLING, NavigationState.NEXT_STOP)
             }) { "Recovery fixture requires no ongoing saved navigation" }
         }
-        check(!result.appSettingsStore.telemetryConsent().analyticsEnabled && !result.appSettingsStore.telemetryConsent().crashlyticsEnabled) {
-            "Recovery fixture requires telemetry disabled"
-        }
         result.appSettingsStore.markOnboardingComplete()
         result.appSettingsStore.setAppearance(AppAppearance.LIGHT)
         result.discoveryPreferences.saveCamera(DiscoveryCameraPosition(GeoPoint(0.0, 0.0), 5f, 0f, 0f))

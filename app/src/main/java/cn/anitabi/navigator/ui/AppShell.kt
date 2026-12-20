@@ -36,6 +36,7 @@ import cn.anitabi.navigator.ui.home.ongoingTrip
 import cn.anitabi.navigator.ui.navigation.NavigationRoute
 import cn.anitabi.navigator.ui.planner.PlannerRoute
 import cn.anitabi.navigator.ui.planner.PlannerViewModel
+import cn.anitabi.navigator.ui.settings.KeysScreen
 import cn.anitabi.navigator.ui.settings.SettingsScreen
 import cn.anitabi.navigator.ui.settings.ignoresBatteryOptimizations
 import cn.anitabi.navigator.ui.search.SearchViewModel
@@ -53,6 +54,7 @@ internal object AppRoutes {
     const val NAVIGATION = "navigation"
     const val TRIP = "trip/{id}"
     const val SETTINGS = "settings"
+    const val KEYS = "keys"
     fun planner(draftId: String) = "planner/$draftId"
     fun trip(id: String) = "trip/$id"
 }
@@ -62,7 +64,9 @@ internal object AppRoutes {
  * other screen is a map with a card: those differ only in what the map and the card show, so one
  * fades into the next while the card keeps its place.
  */
-private fun NavBackStackEntry.isPage(): Boolean = destination.route == AppRoutes.SETTINGS
+private fun NavBackStackEntry.isPage(): Boolean = destination.route in PAGES
+
+private val PAGES = setOf(AppRoutes.SETTINGS, AppRoutes.KEYS)
 
 @Composable
 fun AppShell(
@@ -169,6 +173,7 @@ fun AppShell(
                 onSavedTrip = { id -> controller.navigate(AppRoutes.trip(id)) },
                 onResumeNavigation = openNavigation,
                 onSettings = { controller.navigate(AppRoutes.SETTINGS) },
+                onKeys = { controller.navigate(AppRoutes.KEYS) { launchSingleTop = true } },
             )
         }
         composable(AppRoutes.PLANNER) { entry ->
@@ -218,7 +223,7 @@ fun AppShell(
                     amap.answer(agreed)
                     amapAgreed = agreed
                 },
-                onBack = { controller.popBackStack() }, telemetryConsentController = container.telemetryConsentController,
+                onBack = { controller.popBackStack() },
                 appearance = appearance, onAppearanceChange = onAppearanceChange,
                 imageMarkersEnabled = imagesEnabled, onImageMarkersEnabledChange = onImagesEnabledChange,
                 placesUpdating = discovery.data.refreshing,
@@ -227,8 +232,10 @@ fun AppShell(
                 onUpdate = {
                     updater.onUserRequest()?.let { apk -> if (!launchInstaller(context, apk)) updater.onInstallerUnavailable() }
                 },
+                onKeys = { controller.navigate(AppRoutes.KEYS) { launchSingleTop = true } },
             )
         }
+        composable(AppRoutes.KEYS) { KeysScreen(container.keyDesk, onBack = { controller.popBackStack() }) }
     }
     }
 }
