@@ -1,4 +1,16 @@
-# 巡礼手帳 社区版
+# 巡礼手帳 社区版（已并入官方版）
+
+> **这个仓库已归档，不再更新，也没有发布过安装包。**
+>
+> 从 v0.5.0 起，[官方版巡礼手帳](https://github.com/realMisakaMikoto/junrei_navi)自己就能用你的 Key：打开“设置 → 路线服务”，选“自己的 Key”。也可以连接自己搭建的服务器。
+>
+> - 下载：[官方版 Releases](https://github.com/realMisakaMikoto/junrei_navi/releases/latest)
+> - [申请自己的 Key](https://github.com/realMisakaMikoto/junrei_navi/blob/main/docs/KEYS.md)
+> - [搭建自己的路线服务器](https://github.com/realMisakaMikoto/junrei_navi/blob/main/docs/SELF_HOST.md)
+>
+> 两个应用的数据不互通。装过社区版自测包的话，请在官方版里重新粘贴 Key，再卸载社区版。
+
+以下是归档前的说明。
 
 用 [Anitabi](https://anitabi.cn) 的巡礼数据做的第三方 Android 应用，和 Anitabi 官方没有隶属关系。
 
@@ -10,7 +22,7 @@
 
 ## 下载
 
-还没有发布安装包。发布后会在 [Releases](https://github.com/realMisakaMikoto/junrei_navi_community/releases) 提供。现在可以按[构建说明](docs/BUILD.md)自己编译。
+社区版没有发布过安装包，请下载[官方版](https://github.com/realMisakaMikoto/junrei_navi/releases/latest)。
 
 支持 Android 8.0（API 26）及以上，需要 OpenGL ES 3.0。
 
