@@ -73,7 +73,7 @@ object KeyCopy {
     fun rejected(service: KeyService, problem: KeyProblem): String = when (problem) {
         KeyProblem.INVALID -> "${name(service)} Key 不对或已作废，请重新粘贴"
         KeyProblem.SIGNATURE -> "${name(service)} Key 开了数字签名，请在控制台关掉"
-        KeyProblem.WRONG_KIND -> "这把${inSentence(service)} Key 的类型不对，请申请“Web 服务”类型的 Key"
+        KeyProblem.WRONG_KIND -> "这把${inSentence(service)} Key 的类型不对，请重新添加一把，选“Web服务”，不要选“Web端(JS API)”"
         KeyProblem.NOT_ENABLED -> when (service) {
             KeyService.GOOGLE -> "这把 Google Key 还不能用 Routes API，请在控制台开通，并检查 Key 的 API 限制"
             else -> "这把${inSentence(service)} Key 没有这项服务的权限，请在控制台检查"
