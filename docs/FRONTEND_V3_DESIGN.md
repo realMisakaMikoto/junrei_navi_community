@@ -1,5 +1,7 @@
 # 前端 v3 设计记录（v0.3.0 草案）
 
+> 这是官方版的设计记录，社区版沿用同一套界面。文中的版本号、后端和额度都指官方版。
+
 状态：**草案**。分支 `codex/frontend-v3-map-first`，尚未合并、签名或发布。批准的外观和交互基准是 [可点击原型](design/frontend-v3-prototype.html)；两者不一致时以 Compose 代码为准，并在这里记录差异。
 
 ## 为什么改
@@ -129,7 +131,7 @@ v0.2.x 有三个底部标签（地图、搜索、行程），另有一张独立�
 
 ## 被取代的旧要求
 
-下列 [需求矩阵](FRONTEND_REQUIREMENT_MATRIX.md) 条目属于 v2 设计，v3 不再满足其原文；其余条目继续有效。
+下列 [需求矩阵](https://github.com/realMisakaMikoto/junrei_navi/blob/main/docs/FRONTEND_REQUIREMENT_MATRIX.md) 条目属于 v2 设计，v3 不再满足其原文；其余条目继续有效。
 
 | 条目 | 旧要求 | v3 做法 |
 |---|---|---|
@@ -270,5 +272,5 @@ PR #40 的改动见[地图约定](DISCOVERY_MAP_CONTRACT.md)。
 
 - 主机（四个 PR 合在一起，版本号已改）：`testDebugUnitTest` 942 项，0 失败，1 项跳过；`lintDebug` 无错误，29 个警告与之前相同；`assembleDebug`、`assembleDebugAndroidTest`、`minifyReleaseWithR8` 通过，APK 内容审计和源码密钥审计通过。
 - 模拟器：#58 和 #59 的 CI 都在 API 26 和 API 37 上跑过界面测试；本机的结果见上一条记录。
-- 服务端：2026-12-18 按维护者给出的高德控制台配额调高了高德额度，只改设置、不换镜像，见 [`DEPLOY_V3.md`](../backend/deploy/DEPLOY_V3.md)。
+- 服务端：2026-12-18 按维护者给出的高德控制台配额调高了高德额度，只改设置、不换镜像，见 官方仓库的 `DEPLOY_V3.md`。
 - 合并时还没有验证：真机；真机上的高德定位（模拟器的处理器跑不了高德的库）；TalkBack；签名包从 v0.4.2 覆盖安装和 v0.4.2 自己更新到这一版（发布时在模拟器上核对）。

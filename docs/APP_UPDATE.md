@@ -1,4 +1,4 @@
-# 自动更新（v0.4.2 起）
+# 自动更新
 
 应用自己从 GitHub 发布页更新：打开应用时检查新版本，有就下载，核对无误后交给 Android 系统安装程序，由用户点“更新”确认。代码在 `app/src/main/java/cn/anitabi/navigator/update/`，发布时要遵守的规则同时列在[发布检查清单](RELEASE_CHECKLIST.md)里。
 
@@ -6,16 +6,16 @@
 
 - 应用每次回到前台（`ON_START`）时检查，冷启动一定检查，之后两次检查至少相隔 10 分钟（`CHECK_INTERVAL_MS`）。
 - 设置 → 关于 → “检查更新”随时可以手动检查、继续下载或打开安装。
-- Debug 构建不自动检查：它们用另一把密钥签名，正式发布永远装不上去。本地要测自动路径时加 `-PANITABI_AUTO_UPDATE=true`。性能分析和测量构建（`ANITABI_DISCOVERY_PROFILING`）也不自动检查，免得测量途中下载或弹出安装。
+- Debug 构建不自动检查：它们用另一把密钥签名，正式发布永远装不上去。本地要测自动路径时加 `-PANITABI_AUTO_UPDATE=true`。性能分析构建（`ANITABI_DISCOVERY_PROFILING`）也不自动检查，免得测量途中下载或弹出安装。
 - `versionName` 不是 `X.Y.Z` 纯数字形式的构建完全不检查。
 
 ## 取用哪个发布
 
-应用只请求 `https://api.github.com/repos/realMisakaMikoto/junrei_navi/releases/latest`，并且只接受满足下面全部条件的发布（`GitHubRelease.toAppRelease`）：
+应用只请求 `https://api.github.com/repos/realMisakaMikoto/junrei_navi_community/releases/latest`，并且只接受满足下面全部条件的发布（`GitHubRelease.toAppRelease`）：
 
 - 不是草稿或预发布；标签正好是 `v<主>.<次>.<修订>`，没有后缀。
-- 有一个名字正好是 `anitabi-v<版本>.apk` 的附件，状态为已上传，大小在 1 MiB 到 200 MiB 之间。
-- 下载地址正好是 `https://github.com/realMisakaMikoto/junrei_navi/releases/download/v<版本>/anitabi-v<版本>.apk`。
+- 有一个名字正好是 `junrei-navi-community-v<版本>.apk` 的附件，状态为已上传，大小在 1 MiB 到 200 MiB 之间。
+- 下载地址正好是 `https://github.com/realMisakaMikoto/junrei_navi_community/releases/download/v<版本>/junrei-navi-community-v<版本>.apk`。
 - GitHub 给出了 `sha256:<64 位十六进制>` 摘要。
 
 版本比当前高才下载。请求带上次的 ETag；GitHub 回 304 时用本机记下的发布信息，不再传一遍发布详情。GitHub 返回 404（还没有发布）算作已是最新；超出 GitHub 对未登录请求每个 IP 每小时 60 次的限额，或返回其他错误时，按连不上处理，下次再试。
@@ -65,14 +65,14 @@
 
 ## 本机记录和隐私
 
-SharedPreferences `app_update` 只记最新发布的版本号、大小、SHA-256、ETag，以及被拒安装包的 SHA-256 和原因；下载地址每次按版本号重新拼出，不保存。GitHub 会看到 IP 地址、`AnitabiNavigator/<版本>` User-Agent 和请求时间，请求里没有坐标、作品、行程或任何标识。详见[隐私说明](../PRIVACY.md)。
+SharedPreferences `app_update` 只记最新发布的版本号、大小、SHA-256、ETag，以及被拒安装包的 SHA-256 和原因；下载地址每次按版本号重新拼出，不保存。GitHub 会看到 IP 地址、`JunreiNaviCommunity/<版本>` User-Agent 和请求时间，请求里没有坐标、作品、行程或任何标识。详见[隐私说明](../PRIVACY.md)。
 
 ## 信任边界
 
-签名证书是信任根。签名核对挡住的是传错的包、被换掉的附件和别的应用。但签名密钥存放在 GitHub 的 `v0.2.5-release` 环境里，拿到维护者 GitHub 账号的人可以签出并发布能装上的更新，所以账号安全就是所有已安装应用的更新安全。
+签名证书是信任根。签名核对挡住的是传错的包、被换掉的附件和别的应用。但签名密钥存放在 GitHub 的 `release` 环境里，拿到维护者 GitHub 账号的人可以签出并发布能装上的更新，所以账号安全就是所有已安装应用的更新安全。
 
 ## 测试
 
 - 单元测试：`app/src/test/java/cn/anitabi/navigator/update/`，覆盖发布规则、GitHub 应答（304、404、限流、过大的响应）、只连 GitHub 的拦截、续传与坏包、更新状态机。
 - 设备测试：`UpdateInstallInstrumentedTest` 用应用自己的 APK 检查安装包读取、`content://` 授权和提供者不对外开放。加 `-e anitabiInstallHandoff true` 会真的打开系统安装程序，需要有人在模拟器上点完（不用个人设备）。
-- 2026-12-17 在 API 37 模拟器上实测（证据只限模拟器）：交给系统安装后覆盖安装成功，第一次的“安装未知应用”授权后系统自己回到更新确认；一个临时改为 0.4.0、开着自动更新的 Debug 构建从 GitHub 找到 v0.4.1，经重定向下载 55.7 MB、SHA-256 一致，因签名和构建号不符被拒，设置显示“安装包不能覆盖当前应用”，手动点按重新下载时进度依次显示。真正由旧版本自动更新到新版本，要等 v0.4.2 发布后，从 v0.4.3 起按发布检查清单验证。
+- 这套更新流程来自官方版，在那里已经过模拟器实测。社区版要等发布第二个版本时，才能按发布检查清单验证真正的自动更新。

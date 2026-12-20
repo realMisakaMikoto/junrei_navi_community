@@ -1,5 +1,7 @@
 # 地区判定数据格式 v1
 
+> 本文来自官方版，社区版使用同一格式，但没有后端，所以只在手机上校验。
+
 v0.2.5 的 Android 与后端必须从同一份经授权、经审核的 WGS84 数据派生出字节一致的生产资产。当前仓库没有这份生产数据；缺失时两端都必须拒绝路线请求，不能回退到矩形、Natural Earth、中国地址文本、时区、网络 Geocoder 或任一地图提供方。
 
 ## JSON 文档
@@ -63,4 +65,4 @@ Android 与后端必须独立复算校验值，并分别验证 schema、元数�
 
 ## 更新流程
 
-每次数据更新都必须重新完成许可与地图审核核对、生成两端镜像、复算校验值、运行跨端一致性夹具，并更新 [`V0.2.5_RELEASE_GATE.md`](V0.2.5_RELEASE_GATE.md) 与精确发布记录。仅修改 `regionDataVersion` 或审核字段不能使未经批准的数据变成可发布数据。
+每次数据更新都必须重新完成许可与地图审核核对、生成两端镜像、复算校验值、运行跨端一致性夹具，并更新 [`V0.2.5_RELEASE_GATE.md`](https://github.com/realMisakaMikoto/junrei_navi/blob/main/docs/V0.2.5_RELEASE_GATE.md) 与精确发布记录。仅修改 `regionDataVersion` 或审核字段不能使未经批准的数据变成可发布数据。

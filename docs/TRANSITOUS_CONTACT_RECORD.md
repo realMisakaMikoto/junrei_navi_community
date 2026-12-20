@@ -1,47 +1,19 @@
-# Transitous 路由使用沟通记录
+# Transitous 使用记录
 
-Transitous 官方政策要求项目为 FOSS/非营利，并要求正确的 User-Agent、正式 API 地址和可见的数据来源链接；对于可能造成较高负载或对负载有疑虑的用法，官方建议提前联系。政策没有要求等待明确批准后才能启用。
+Transitous 是志愿者运营的免费服务。它的[使用要求](https://transitous.org/api/)包括：项目开源、非营利，使用正式的 API 地址和能说明身份的 User-Agent，并在界面上显示数据来源链接。用法可能带来较大负载时，建议提前联系维护者。
 
-以下原始说明已于 2026-07-29 通过官网列出的 Matrix 社区发送，用于主动告知项目的低频路由用途。联系是负载沟通记录，不是应用功能的审批门槛。原消息最后错误地把“获得批准”写成启用条件；这是发送者对政策的误读，不是 Transitous 的要求，已在 v0.1.3 中纠正。
+## 社区版怎么用
 
-## 沟通内容（产品品牌名已更新）
+- 只调用 `https://api.transitous.org/api/v6/plan`，每段日本公交行程一次点对点查询；查不到车时放宽步行距离再查一次。
+- **请求由每台用户手机直接发出**，没有中间服务器。
+- User-Agent 是 `JunreiNaviCommunity/<版本>`，后面带本仓库的地址。
+- 每台手机每秒最多开始 2 次查询，每天最多 200 次。
+- 只在用户规划、手动刷新后续公交或恢复中断的行程时查询，公交行程不会自动重算。
+- 使用 Transitous 的行程上显示「公共交通数据：Transitous 及其开放数据来源 · transitous.org」。
 
-Subject: Permission request for low-volume routing use by 巡礼手帳
+## 沟通情况
 
-Hello Transitous maintainers,
+- 官方版的维护者在 2026-07-29 通过 Matrix 社区说明过官方版的用法，那时请求由手机直接发出。官方版 v0.4 起改由后端统一发出。记录在[官方仓库](https://github.com/realMisakaMikoto/junrei_navi/blob/main/docs/TRANSITOUS_CONTACT_RECORD.md)。
+- 社区版改回由手机直接发出，总量随用户数增加，**还没有告诉 Transitous 维护者**。第一次公开发布前要说明上面的用法，并把对方提出的限制落实到代码和本文件。
 
-I am developing 巡礼手帳, a personal, non-commercial Android pilgrimage navigation app. The source code is public under GPL-3.0-or-later at https://github.com/realMisakaMikoto/anitabi, and APKs are distributed for free through GitHub Releases only.
-
-The app would use `https://api.transitous.org/api/v6/plan` only after explicit user actions:
-
-- at most 8 selected stops per tour;
-- sequential point-to-point requests to build one itinerary;
-- cached generated tours for offline continuation;
-- rerouting only after arrival, a missed connection, or sustained deviation;
-- at least 60 seconds between deviation reroutes;
-- no bulk data download, background crawling, analytics, advertising, or commercial use;
-- User-Agent: `AnitabiNavigator/0.1.2 (https://github.com/realMisakaMikoto)`.
-
-The public transit feature is disabled by default and will remain disabled unless you approve this routing usage. Please let me know whether this usage is acceptable and whether you require additional limits or attribution.
-
-Thank you,
-
-realMisakaMikoto / https://github.com/realMisakaMikoto
-
-## 后续处理
-
-1. 保存维护者提出的附加限制，并落实到代码、发布检查清单和文档。
-2. 不公开对方不希望公开的个人信息。
-3. 每次发布重新检查 <https://transitous.org/api/>；如果政策或项目请求负载变化，重新评估并主动沟通。
-
-## v0.4：改由后端调用
-
-v0.2.1 到 v0.3.1 不使用 Transitous。从 v0.4 起，日本行程的公共交通重新使用 Transitous，但请求改由项目后端发出，手机不直接访问 Transitous：
-
-- 只调用 `https://api.transitous.org/api/v6/plan`，每段行程一次点对点查询；
-- User-Agent 为 `AnitabiNavigatorBackend/0.4 (+https://github.com/realMisakaMikoto/junrei_navi)`，可用 `ANITABI_TRANSITOUS_USER_AGENT` 覆盖；
-- 默认关闭，部署时以 `ANITABI_TRANSITOUS_ENABLED=1` 打开；后端每日自限 2,000 次查询（`ANITABI_TRANSITOUS_DAILY_LIMIT`），所有用户共享；
-- 公交行程不会自动重算，只在用户手动刷新后续公交或恢复中断的行程时重新查询；
-- 应用界面在使用 Transitous 的行程上显示「公共交通数据：Transitous 及其开放数据来源 · transitous.org」。
-
-负载或用法与上面不同时，应在发布前重新告知维护者。
+每次发布前重新查看使用要求。
