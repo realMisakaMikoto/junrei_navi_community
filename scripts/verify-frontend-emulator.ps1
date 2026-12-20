@@ -28,13 +28,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Test installation failed.' }
 & adb -s $Serial shell settings put global transition_animation_scale 0
 & adb -s $Serial shell settings put global animator_duration_scale 0
 # This UI-only suite must never request an emulator location fix.
-& adb -s $Serial shell pm revoke cn.anitabi.navigator android.permission.ACCESS_FINE_LOCATION
-& adb -s $Serial shell pm revoke cn.anitabi.navigator android.permission.ACCESS_COARSE_LOCATION
+& adb -s $Serial shell pm revoke cn.anitabi.navigator.community android.permission.ACCESS_FINE_LOCATION
+& adb -s $Serial shell pm revoke cn.anitabi.navigator.community android.permission.ACCESS_COARSE_LOCATION
 $classes = 'cn.anitabi.navigator.ui.home.MapHomeScreenTest,cn.anitabi.navigator.ui.UiRedesignContractTest,cn.anitabi.navigator.security.AppSettingsStoreMigrationTest,cn.anitabi.navigator.ui.AppShellInstrumentedTest,cn.anitabi.navigator.ui.FrontendRemainingFlowsTest,cn.anitabi.navigator.ui.DiscoveryStartupInstrumentedTest,cn.anitabi.navigator.ui.TransitPresentationInstrumentedTest'
 $testLog = Join-Path $resultDir 'instrumentation.txt'
-& adb -s $Serial shell am instrument -w -e captureFrontendReview true -e class $classes cn.anitabi.navigator.test/cn.anitabi.navigator.TestAnitabiRunner 2>&1 | Set-Content -LiteralPath $testLog -Encoding UTF8
+& adb -s $Serial shell am instrument -w -e captureFrontendReview true -e class $classes cn.anitabi.navigator.community.test/cn.anitabi.navigator.TestAnitabiRunner 2>&1 | Set-Content -LiteralPath $testLog -Encoding UTF8
 $result = Get-Content -LiteralPath $testLog -Raw
-& adb -s $Serial pull /sdcard/Android/data/cn.anitabi.navigator/files/frontend-review $resultDir | Out-Null
+& adb -s $Serial pull /sdcard/Android/data/cn.anitabi.navigator.community/files/frontend-review $resultDir | Out-Null
 @{
     api = $Api
     avd = $avdName

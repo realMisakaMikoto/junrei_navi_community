@@ -1,28 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ ($# -ne 1 && $# -ne 2 && $# -ne 4) || ! -f "$1" ]]; then
-  echo "Usage: audit-apk.sh <apk> [expected-region-data-sha256] [--discovery-measurement <source-sha>]" >&2
+if [[ ($# -ne 1 && $# -ne 2) || ! -f "$1" ]]; then
+  echo "Usage: audit-apk.sh <apk> [expected-region-data-sha256]" >&2
   exit 2
 fi
 
 apk="$1"
 expected_region_sha256="${2:-}"
-measurement_source_sha=""
-if [[ $# -eq 4 ]]; then
-  if [[ "$3" != --discovery-measurement || ! "$4" =~ ^[0-9a-f]{40}$ || ! "$2" =~ ^[0-9a-f]{64}$ ]]; then
-    echo "Discovery measurement requires its exact mode, source SHA, and protected region SHA-256" >&2
-    exit 2
-  fi
-  measurement_source_sha="$4"
-fi
-audit_dir="$(mktemp -d)"
-trap 'rm -rf "$audit_dir"' EXIT
-
-if [[ -n "$expected_region_sha256" && ! "$expected_region_sha256" =~ ^[0-9a-f]{64}$ ]]; then
+if [[ $# -eq 2 && ! "$expected_region_sha256" =~ ^[0-9a-f]{64}$ ]]; then
   echo "Expected region-data SHA-256 must be 64 lowercase hexadecimal characters" >&2
   exit 2
 fi
+
+audit_dir="$(mktemp -d)"
+trap 'rm -rf "$audit_dir"' EXIT
 
 if command -v unzip >/dev/null 2>&1; then
   unzip -qq -o "$apk" -d "$audit_dir"
@@ -33,40 +25,39 @@ else
   exit 2
 fi
 
-# Transitous, Google and AMap routes and maps are reached only through the backend; their map,
-# navigation and search SDKs and their server keys never ship. The AMap location SDK does ship
-# (com/amap/api/location, com/amap/api/fence, com/amap/location, com/autonavi/aps, com/loc).
-forbidden_pattern='api\.openrouteservice\.org|api\.heigit\.org|api\.transitous\.org|tiles\.openfreemap\.org|organicmaps|com/google/android/libraries/navigation|com/amap/api/(maps|mapcore|navi|services|trace|offlineservice|col)|com/autonavi/(amap|ae|base|mapcore)|"type":"service_account"|"private_key":|ANITABI_STORE_PASSWORD|ANITABI_KEY_PASSWORD|GOOGLE_SERVICE_ACCOUNT_JSON|AMAP_WEB_API_KEY|AMAP_WEB_KEY|AMAP_SIGNATURE_SECRET|AMAP_SECURITY_JS_CODE|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY'
-if LC_ALL=C grep -a -E -r -q -- "$forbidden_pattern" "$audit_dir"; then
-  echo "Forbidden direct endpoint, map SDK, server credential, or private-key marker found in APK" >&2
-  LC_ALL=C grep -a -E -r -l -- "$forbidden_pattern" "$audit_dir" | sed -n '1,20p' >&2
-  exit 1
-fi
+# The compiled manifest and some resources store text in two bytes a character, which the patterns below
+# would not see. This copy without the zero bytes lies beside them.
+find "$audit_dir" -type f \( -name '*.xml' -o -name 'resources.arsc' \) -exec cat {} + | LC_ALL=C tr -d '\000' \
+  > "$audit_dir/manifest-and-resources-as-text"
 
-required_pattern='api\.anitabi\.afunnypersonlol0\.site'
-required_description='Anitabi HTTPS backend'
-if [[ -n "$measurement_source_sha" ]]; then
-  if [[ "${OS:-}" == Windows_NT && -n "${ANDROID_HOME:-}" && -f "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer.bat" ]]; then
-    apkanalyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer.bat"
-  elif [[ -n "${ANDROID_HOME:-}" && -x "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" ]]; then
-    apkanalyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-  elif command -v apkanalyzer >/dev/null 2>&1; then
-    apkanalyzer="$(command -v apkanalyzer)"
-  else
-    echo "Discovery measurement audit requires the Android SDK manifest inspector" >&2
-    exit 2
+refuse() {
+  local description="$1" pattern="$2"
+  if LC_ALL=C grep -a -E -r -q -- "$pattern" "$audit_dir"; then
+    # File names only: the match itself may be a credential.
+    echo "$description found in the APK:" >&2
+    LC_ALL=C grep -a -E -r -l -- "$pattern" "$audit_dir" | sed -n '1,20p' >&2
+    exit 1
   fi
-  script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-  python3 "$script_dir/audit-discovery-build.py" --apk "$apk" --mode measurement \
-    --apkanalyzer "$apkanalyzer" --source-sha "$measurement_source_sha" \
-    --output "$audit_dir/discovery-measurement-role.json"
-  required_pattern='https://localhost:18443/fixture/'
-  required_description='Discovery measurement HTTPS fixture'
-fi
-if ! LC_ALL=C grep -a -E -r -q -- "$required_pattern" "$audit_dir"; then
-  echo "The fixed $required_description endpoint is missing from the APK" >&2
-  exit 1
-fi
+}
+
+# This edition has no server of its own and reports to nobody: the phone asks the services directly
+# with the user's own keys, so neither the official backend nor anybody's key may ship.
+refuse 'The official backend' 'api\.anitabi\.afunnypersonlol0\.site'
+refuse 'Firebase' 'com/google/firebase/(FirebaseApp|auth|crashlytics|analytics|appcheck)|firebaseio\.com|firebaseinstallations\.googleapis\.com'
+refuse 'A Google key' 'AIza[0-9A-Za-z_-]{35}'
+refuse 'A Mapbox token' '[ps]k\.eyJ[0-9A-Za-z_-]{20,}'
+refuse 'A server credential or private key' '"type": ?"service_account"|"private_key" ?:|ANITABI_STORE_PASSWORD|ANITABI_KEY_PASSWORD|GOOGLE_SERVICE_ACCOUNT_JSON|AMAP_WEB_API_KEY|AMAP_WEB_KEY|AMAP_SIGNATURE_SECRET|AMAP_SECURITY_JS_CODE|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY'
+
+# Of the map companies' SDKs only AMap's location SDK ships (com/amap/api/location, com/amap/api/fence,
+# com/amap/location, com/autonavi/aps, com/loc).
+refuse 'A retired endpoint or a map SDK' 'api\.openrouteservice\.org|api\.heigit\.org|tiles\.openfreemap\.org|organicmaps|com/google/android/libraries/navigation|com/amap/api/(maps|mapcore|navi|services|trace|offlineservice|col)|com/autonavi/(amap|ae|base|mapcore)'
+
+for endpoint in routes.googleapis.com restapi.amap.com api.transitous.org api.mapbox.com; do
+  if ! LC_ALL=C grep -a -F -r -q -- "$endpoint" "$audit_dir"; then
+    echo "The direct endpoint $endpoint is missing from the APK" >&2
+    exit 1
+  fi
+done
 
 if find "$audit_dir" -type f \( -iname '*.jks' -o -iname '*.keystore' -o -iname '*.p12' -o -iname '*.pem' -o -iname '*.key' \) -print -quit | grep -q .; then
   echo "A key or keystore file was packaged in the APK" >&2

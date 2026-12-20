@@ -8,7 +8,14 @@ fi
 
 apk="$1"
 apksigner="$2"
-expected_sha256="9679c83769368c7150f629d9cba3c0e5d633fa7f1043ce251fdba6c7c64fb00a"
+# The public SHA-256 of the community edition's own certificate. It is not the official app's, and it
+# can never change once an APK is out: phones only accept updates signed by the same one.
+certificate_file="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/release-certificate.sha256"
+expected_sha256="$(tr -d '[:space:]' < "$certificate_file")"
+if [[ ! "$expected_sha256" =~ ^[0-9a-f]{64}$ ]]; then
+  echo "Record the release certificate's SHA-256 in .github/release-certificate.sha256 first; see docs/BUILD.md" >&2
+  exit 1
+fi
 report="$(mktemp)"
 trap 'rm -f "$report"' EXIT
 
@@ -21,7 +28,7 @@ if ! grep -Fqx 'Number of signers: 1' "$report"; then
 fi
 
 actual_sha256="$(
-  sed -n -E 's/^(Signer #[0-9]+|V[0-9.]+ Signer): certificate SHA-256 digest: //p' "$report" |
+  sed -n -E 's/^(Signer #[0-9]+:?|V[0-9.]+ Signer:) certificate SHA-256 digest: //p' "$report" |
     tr 'A-F' 'a-f' |
     LC_ALL=C sort -u
 )"

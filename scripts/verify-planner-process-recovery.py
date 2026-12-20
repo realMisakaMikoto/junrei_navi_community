@@ -17,13 +17,13 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 
-PACKAGE = "cn.anitabi.navigator"
+PACKAGE = "cn.anitabi.navigator.community"
 SERIAL = "emulator-5584"
 TARGETS = {
     "emulator-5584": (26, "anitabi-pr37-images-api26"),
     "emulator-5554": (37, "anitabi-redesign-api37"),
 }
-AUTHORITY = "content://cn.anitabi.navigator.planner-recovery"
+AUTHORITY = "content://cn.anitabi.navigator.community.planner-recovery"
 PRIVATE = "files/planner-recovery-harness"
 DRAFT = "files/planner-draft/current.json"
 LABEL = "\u5de1\u793c\u624b\u5e33"
@@ -257,7 +257,7 @@ class Driver:
         self.background_and_kill()
         self.run_as("rm", "-f", PRIVATE + "/expected.json")
         # New task is permitted for setup only. There is no startActivity after the measured kill.
-        self.adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", PACKAGE + "/.MainActivity")
+        self.adb("shell", "am", "start", "-W", "-f", "0x10008000", "-n", PACKAGE + "/cn.anitabi.navigator.MainActivity")
         self.wait(lambda: self.report_if(lambda r: r["activityReady"]), "initial_activity_unavailable")
         self.provider("prepare")
         self.click(TRIP_PILL_PREFIX, prefix=True)

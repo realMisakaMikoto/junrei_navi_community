@@ -94,7 +94,7 @@ class PlannerRecoveryDriverParsingTest(unittest.TestCase):
         self.assertIsNone(MODULE.find_click(root, "ABSENT"))
 
     def test_recents_membership_requires_same_task_and_package(self):
-        text = "Recent #0: TaskRecord{abc #18 A=cn.anitabi.navigator U=0 StackId=1 sz=1}"
+        text = "Recent #0: TaskRecord{abc #18 A=cn.anitabi.navigator.community U=0 StackId=1 sz=1}"
         self.assertTrue(MODULE.task_present(text, 18))
         self.assertFalse(MODULE.task_present(text, 1))
         self.assertFalse(MODULE.task_present(text.replace(MODULE.PACKAGE, "test.other"), 18))
@@ -199,7 +199,7 @@ class PlannerRecoveryTargetTest(unittest.TestCase):
                     nonlocal restored
                     if args == ("shell", "input", "keyevent", "KEYCODE_APP_SWITCH"):
                         restored = True
-                    return "Recent #0: TaskRecord{abc #18 A=cn.anitabi.navigator U=0}"
+                    return "Recent #0: TaskRecord{abc #18 A=cn.anitabi.navigator.community U=0}"
 
                 def wait(predicate, code, **kwargs):
                     value = predicate()

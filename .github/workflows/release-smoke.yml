@@ -6,15 +6,11 @@ on:
   workflow_run:
     workflows: ["Signed APK Release"]
     types: [completed]
-  push:
-    branches: [main]
-    paths: [".github/workflows/release-smoke.yml"]
   workflow_dispatch:
     inputs:
       tag:
         description: Existing GitHub Release tag to verify
         required: true
-        default: v0.2.1-rc.1
         type: string
 
 permissions:
@@ -44,9 +40,10 @@ jobs:
           if [ -z "$tag" ]; then
             tag="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName')"
           fi
-          test -n "$tag"
+          # From here on the tag is safe to use in commands and file names.
+          [[ "$tag" =~ ^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]]
           printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4.0.1
       - name: Download signed release APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,9 +51,9 @@ jobs:
           mkdir -p apk
           gh release download "${{ steps.release.outputs.tag }}" \
             --repo "$GITHUB_REPOSITORY" \
-            --pattern "anitabi-${{ steps.release.outputs.tag }}.apk" \
+            --pattern "junrei-navi-community-${{ steps.release.outputs.tag }}.apk" \
             --dir apk
-          test -s "apk/anitabi-${{ steps.release.outputs.tag }}.apk"
+          test -s "apk/junrei-navi-community-${{ steps.release.outputs.tag }}.apk"
       - name: Install emulator system image
         run: sdkmanager "platform-tools" "emulator" "${{ matrix.image }}"
       - name: Create and boot emulator
@@ -75,17 +72,16 @@ jobs:
           adb shell settings put global animator_duration_scale 0
       - name: Install and cold-launch signed release
         run: |
-          adb install "apk/anitabi-${{ steps.release.outputs.tag }}.apk"
-          adb shell dumpsys package cn.anitabi.navigator > smoke-output/package.txt
+          adb install "apk/junrei-navi-community-${{ steps.release.outputs.tag }}.apk"
+          adb shell dumpsys package cn.anitabi.navigator.community > smoke-output/package.txt
           expected_version="${{ steps.release.outputs.tag }}"
           expected_version="${expected_version#v}"
-          expected_version="${expected_version%%-rc.*}"
           grep -q "versionName=$expected_version" smoke-output/package.txt
-          adb shell am force-stop cn.anitabi.navigator
+          adb shell am force-stop cn.anitabi.navigator.community
           adb logcat -c || true
-          adb shell am start -n cn.anitabi.navigator/.MainActivity | tee smoke-output/activity-start.txt
+          adb shell am start -n cn.anitabi.navigator.community/cn.anitabi.navigator.MainActivity | tee smoke-output/activity-start.txt
           for attempt in $(seq 1 30); do
-            adb shell pidof cn.anitabi.navigator > smoke-output/process-id.txt || true
+            adb shell pidof cn.anitabi.navigator.community > smoke-output/process-id.txt || true
             adb shell dumpsys activity activities > smoke-output/activities.txt
             if test -s smoke-output/process-id.txt && grep -E "mResumedActivity|topResumedActivity" smoke-output/activities.txt | grep -q "cn.anitabi.navigator"; then
               break
@@ -103,16 +99,13 @@ jobs:
             fi
             sleep 1
           done
-          case "${{ steps.release.outputs.tag }}" in
-            v0.1.*) ;;
-            *) grep -q "初次使用设置" smoke-output/window.xml ;;
-          esac
+          grep -q "初次使用设置" smoke-output/window.xml
           adb logcat -d -b crash > smoke-output/crash.log
           ! grep -q "cn.anitabi.navigator" smoke-output/crash.log
       - name: Upload release emulator evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: anitabi-release-${{ steps.release.outputs.tag }}-${{ matrix.label }}
+          name: community-release-${{ steps.release.outputs.tag }}-${{ matrix.label }}
           path: smoke-output
           if-no-files-found: warn
